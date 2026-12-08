@@ -1,0 +1,24 @@
+/* Thème cinéma TalkBox : salle obscure, rouge projecteur, or des affiches. */
+:root {
+  --bg: #0b0b10;
+  --surface: #17171f;
+  --border: #2a2a35;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --red: #e50914;
+  --gold: #f5c518;
+  --green: #16a34a;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+a { color: var(--gold); }

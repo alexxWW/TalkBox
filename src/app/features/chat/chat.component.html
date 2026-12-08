@@ -1,0 +1,78 @@
+<div class="chat-layout">
+  <aside class="sidebar">
+    <h2>Salons</h2>
+    <ul class="channels">
+      <li *ngFor="let channel of channels">
+        <button
+          type="button"
+          [class.active]="channel.id === currentChannel"
+          (click)="changeChannel(channel.id)"
+          [title]="channel.description"
+        >
+          {{ channel.label }}
+        </button>
+      </li>
+    </ul>
+
+    <h3>En ligne ({{ onlineCount }})</h3>
+    <ul class="members">
+      <li *ngFor="let member of members" class="member">
+        <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
+        <ng-template #memberInitials>
+          <span class="initials">{{ initials(member.pseudo) }}</span>
+        </ng-template>
+        <span>{{ member.pseudo }}</span>
+        <span class="dot" [class.off]="!isOnline(member)"></span>
+      </li>
+    </ul>
+
+    <div class="my-avatar">
+      <label>
+        Changer ma photo
+        <input type="file" accept="image/*" (change)="onAvatarPicked($event)" />
+      </label>
+      <button type="button" *ngIf="avatarPending" (click)="saveAvatar()">Enregistrer ma photo</button>
+    </div>
+  </aside>
+
+  <section class="room">
+    <header class="room-header">
+      <h2>La Grande Salle Cinéma — {{ currentChannelLabel }}</h2>
+      <span class="live">En direct</span>
+      <span class="me" *ngIf="currentUserProfile">Connecté : {{ currentUserProfile.pseudo }}</span>
+      <button type="button" class="logout" (click)="logout()">Déconnexion</button>
+    </header>
+
+    <div class="messages">
+      <p class="empty" *ngIf="messages.length === 0">
+        Aucun message pour l'instant dans ce salon. Sois le premier à écrire !
+      </p>
+      <article class="message" *ngFor="let message of messages">
+        <img *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
+        <ng-template #msgInitials>
+          <span class="initials">{{ initials(message.authorPseudo) }}</span>
+        </ng-template>
+        <div class="body">
+          <div class="meta">
+            <strong>{{ message.authorPseudo }}</strong>
+            <span>{{ formatTime(message) }}</span>
+          </div>
+          <p>{{ message.text }}</p>
+        </div>
+      </article>
+    </div>
+
+    <form class="composer" (ngSubmit)="send()">
+      <input
+        type="text"
+        [(ngModel)]="newMessage"
+        name="newMessage"
+        placeholder="Écris ton message sur le cinéma…"
+        maxlength="1000"
+        autocomplete="off"
+      />
+      <button type="submit">Envoyer</button>
+    </form>
+    <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  </section>
+</div>

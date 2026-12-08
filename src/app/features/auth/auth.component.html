@@ -1,0 +1,52 @@
+<section class="auth-card">
+  <h2>Bienvenue au cinéma</h2>
+  <p class="subtitle">
+    Crée ton compte TalkBox : il sera stocké dans la base Firebase.
+    Ton mot de passe est géré par Firebase Authentication, il n'est jamais stocké en clair.
+  </p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" [class.active]="mode === 'signup'" (click)="setMode('signup')">
+      Inscription
+    </button>
+    <button type="button" [class.active]="mode === 'login'" (click)="setMode('login')">
+      Connexion
+    </button>
+  </div>
+
+  <form (ngSubmit)="submit()">
+    <label *ngIf="mode === 'signup'">
+      Pseudo
+      <input type="text" [(ngModel)]="pseudo" name="pseudo" placeholder="Ton pseudo" autocomplete="nickname" />
+    </label>
+
+    <label>
+      E-mail
+      <input type="email" [(ngModel)]="email" name="email" placeholder="toi@exemple.fr" autocomplete="email" required />
+    </label>
+
+    <label>
+      Mot de passe (6 caractères minimum)
+      <input
+        type="password"
+        [(ngModel)]="password"
+        name="password"
+        placeholder="••••••••"
+        [autocomplete]="mode === 'signup' ? 'new-password' : 'current-password'"
+        required
+      />
+    </label>
+
+    <label *ngIf="mode === 'signup'">
+      Photo en avatar (facultatif)
+      <input type="file" accept="image/*" (change)="onAvatarPicked($event)" />
+    </label>
+    <img *ngIf="avatarDataUrl" class="avatar-preview" [src]="avatarDataUrl" alt="Aperçu de ton avatar" />
+
+    <button class="primary" type="submit" [disabled]="loading">
+      {{ loading ? 'Chargement…' : mode === 'signup' ? "Créer mon compte et entrer" : 'Se connecter et entrer' }}
+    </button>
+  </form>
+
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+</section>

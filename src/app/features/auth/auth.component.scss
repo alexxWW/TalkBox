@@ -1,0 +1,33 @@
+.auth-card {
+  max-width: 430px;
+  margin: 3rem auto;
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  padding: 1.75rem;
+  border-radius: 1rem;
+}
+
+h2 { margin: 0 0 0.5rem; font-size: 1.4rem; }
+.subtitle { color: #a1a1aa; font-size: 0.9rem; margin: 0 0 1rem; }
+
+.tabs { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.tabs button {
+  flex: 1; padding: 0.65rem; border: 0; border-radius: 0.6rem;
+  background: #26262f; color: #fff; cursor: pointer;
+}
+.tabs button.active { background: #e50914; }
+
+label { display: block; font-size: 0.85rem; color: #a1a1aa; margin: 0.8rem 0 0.25rem; }
+input[type='text'], input[type='email'], input[type='password'] {
+  width: 100%; padding: 0.75rem; border-radius: 0.6rem;
+  border: 1px solid #2a2a35; background: #0b0b10; color: #fff;
+}
+
+button.primary {
+  width: 100%; margin-top: 1.25rem; padding: 0.8rem; border: 0; border-radius: 0.6rem;
+  background: #e50914; color: #fff; font-weight: 700; cursor: pointer;
+}
+button.primary:disabled { opacity: 0.5; cursor: wait; }
+
+.avatar-preview { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-top: 0.6rem; }
+.error { color: #fca5a5; font-size: 0.9rem; min-height: 1.2rem; }
