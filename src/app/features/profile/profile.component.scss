@@ -1,0 +1,89 @@
+/* L'hôte ne crée pas de boîte : le menu se positionne par rapport à
+   .header-user (position: relative) dans l'en-tête. */
+:host {
+  display: contents;
+}
+
+/* --- Menu profil --- */
+.profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  cursor: default;
+}
+.profile-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  z-index: 61;
+  width: min(320px, calc(100vw - 1.5rem));
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  border-radius: 0.9rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  padding: 1rem;
+  color: #f4f4f5;
+}
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.profile-avatar.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.profile-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.profile-id strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-email {
+  font-size: 0.8rem;
+  color: #a1a1aa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #a1a1aa;
+  margin-top: 0.2rem;
+}
+.color-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.close-menu {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #26262f;
+  color: #fff;
+  cursor: pointer;
+  flex: none;
+}
+.logout-menu {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #26262f;
+  color: #fff;
+}

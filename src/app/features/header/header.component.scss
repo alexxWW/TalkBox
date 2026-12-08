@@ -1,0 +1,105 @@
+/* Barre supérieure TalkBox — mobile-first. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.75rem;
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+  background: #14141c;
+  border-bottom: 2px solid #e50914;
+  position: relative;
+  z-index: 50;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  padding: 0;
+  border-radius: 0.75rem;
+  text-decoration: none;
+}
+.brand .logo {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+/* Slogan masqué sur petit écran : il écrasait la navigation. */
+.tagline { display: none; }
+
+nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+nav a {
+  color: #e4e4e7;
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.5rem;
+  white-space: nowrap;
+}
+nav a:hover { color: #f5c518; }
+
+/* --- Avatar en haut à droite --- */
+.header-user {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.avatar-btn {
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #f5c518;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+  position: relative;
+  z-index: 62;
+}
+.avatar-btn .avatar-img,
+.avatar-btn .avatar-initials,
+.avatar-btn .avatar-guest {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  flex: none;
+}
+/* Pas d'avatar du tout : petite pastille blanche neutre avec silhouette. */
+.avatar-btn .avatar-guest {
+  background: #f4f4f5;
+  color: #52525b;
+}
+
+/* Tablette : 640–1024px — le slogan réapparaît, la navigation respire. */
+@media (min-width: 640px) {
+  .topbar { gap: 1rem; padding: 0.75rem 1rem; }
+  .brand .logo { width: 48px; height: 48px; }
+  .tagline { display: block; color: #a1a1aa; font-size: 0.85rem; }
+  nav { gap: 0.75rem; }
+  nav a { padding: 0.5rem 0.75rem; }
+}
+
+/* Desktop : > 1024px */
+@media (min-width: 1024px) {
+  nav { gap: 1rem; }
+  .brand .logo { width: 56px; height: 56px; }
+  .avatar-btn .avatar-img,
+  .avatar-btn .avatar-initials,
+  .avatar-btn .avatar-guest {
+    width: 44px;
+    height: 44px;
+  }
+}

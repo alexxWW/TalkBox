@@ -1,0 +1,54 @@
+<header class="topbar">
+  <a class="brand" routerLink="/chat" aria-label="TalkBox — Accueil">
+    <img class="logo" src="logo.svg" alt="TalkBox" width="56" height="56" />
+  </a>
+  <span class="tagline">Le salon cinéma en direct</span>
+  <nav>
+    <a routerLink="/chat">La Grande Salle Cinéma</a>
+    <a routerLink="/auth" *ngIf="!currentUser">Connexion</a>
+  </nav>
+
+  <div class="header-user">
+    <button
+      type="button"
+      class="avatar-btn"
+      (click)="toggleProfileMenu()"
+      aria-label="Ouvrir mon profil"
+      aria-haspopup="true"
+      [attr.aria-expanded]="profileMenuOpen"
+    >
+      <img
+        *ngIf="currentUserProfile?.avatar; else headerInitials"
+        class="avatar-img"
+        [src]="currentUserProfile?.avatar"
+        alt=""
+      />
+      <ng-template #headerInitials>
+        <span
+          *ngIf="currentUserProfile; else guestAvatar"
+          class="avatar-initials"
+          [style.background]="profileColor()"
+          [style.color]="initialsFg(profileColor())"
+          >{{ initials(currentUserProfile?.pseudo) }}</span
+        >
+        <ng-template #guestAvatar>
+          <span class="avatar-guest" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-3.6 0-7 1.8-7 4v1.5h14V18c0-2.2-3.4-4-7-4Z"
+              />
+            </svg>
+          </span>
+        </ng-template>
+      </ng-template>
+    </button>
+
+    <app-profile
+      *ngIf="profileMenuOpen && currentUserProfile"
+      [profile]="currentUserProfile"
+      (close)="closeProfileMenu()"
+      (profileUpdated)="onProfileUpdated($event)"
+      (logoutRequest)="logout()"
+    />
+  </div>
+</header>

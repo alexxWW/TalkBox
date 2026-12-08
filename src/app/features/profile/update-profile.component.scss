@@ -1,0 +1,53 @@
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: #a1a1aa;
+  margin-bottom: 1rem;
+}
+.profile-field input[type="number"] {
+  min-height: 48px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid #2a2a35;
+  background: #0b0b10;
+  color: #fff;
+}
+.field-label { font-size: 0.9rem; color: #a1a1aa; }
+.avatar-preview {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.file-btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.6rem;
+  background: #26262f;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+.file-btn input { display: none; }
+.hint { font-size: 0.8rem; color: #71717a; margin: 0.35rem 0 0; }
+.error { color: #fca5a5; font-size: 0.9rem; margin: 0 0 0.75rem; }
+.success { color: #86efac; font-size: 0.9rem; margin: 0 0 0.75rem; }
+.save-profile {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #e50914;
+  color: #fff;
+  margin-bottom: 0.5rem;
+}
+.save-profile:disabled { opacity: 0.6; cursor: default; }

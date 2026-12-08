@@ -29,7 +29,10 @@ src/
 │   ├── environment.ts          # Config Firebase (dev)
 │   └── environment.prod.ts     # Config Firebase (prod)
 └── app/
-    ├── app.ts / app.html       # Coquille : barre TalkBox, <router-outlet>
+    ├── app.ts / app.html       # Coquille : <app-header> + <router-outlet> + pied de page.
+    │                           # Aucune logique métier ici : juste le SEO,
+    │                           # le démarrage de l'auth et les redirections
+    │                           # selon l'état de connexion.
     ├── app.routes.ts           # /auth, /chat (+ redirections)
     ├── app.routes.server.ts    # SSR : / et /auth pré-rendus, /chat rendu serveur
     ├── core/
@@ -42,7 +45,18 @@ src/
     │       └── seo.service.ts      # Title / Meta / Open Graph
     └── features/
         ├── auth/               # Onglets Inscription / Connexion + avatar
-        └── chat/               # Grande salle : salons, messages, membres
+        ├── chat/               # Grande salle : salons, messages, membres
+        ├── header/             # En-tête : logo, navigation, avatar cliquable
+        │                       # (ouvre le menu profil).
+        └── profile/            # Menu profil + mise à jour du profil
+            ├── profile.component.*         # Menu déroulant : identité,
+            │                               # couleur, avatar, déconnexion
+            └── update-profile.component.*  # Formulaire de mise à jour :
+                                            # âge (13–120, facultatif) et
+                                            # changement d'avatar (écrase
+                                            # l'ancien dans users.avatar).
+                                            # Un seul endroit pour modifier
+                                            # son profil, utilisé par le menu.
 ```
 
 Données Firestore :

@@ -1,0 +1,43 @@
+<label class="profile-field" for="profile-age">
+  Âge (facultatif)
+  <input
+    id="profile-age"
+    type="number"
+    [(ngModel)]="ageDraft"
+    name="age"
+    min="13"
+    max="120"
+    step="1"
+    placeholder="Ex. 28"
+  />
+</label>
+
+<div class="profile-field">
+  <span class="field-label">Changer ma photo</span>
+  <img
+    *ngIf="avatarPending"
+    class="avatar-preview"
+    [src]="avatarPending"
+    alt="Aperçu du nouvel avatar"
+  />
+  <label class="file-btn">
+    Choisir une photo
+    <input type="file" accept="image/*" (change)="onAvatarPicked($event)" />
+  </label>
+  <p class="hint">
+    La nouvelle photo écrase l'ancienne : l'ancien avatar est supprimé et
+    remplacé, il n'en reste aucune copie.
+  </p>
+</div>
+
+<p class="error" *ngIf="ageError" role="alert">{{ ageError }}</p>
+<p class="success" *ngIf="profileMessage" role="status">{{ profileMessage }}</p>
+
+<button
+  type="button"
+  class="save-profile"
+  (click)="saveProfile()"
+  [disabled]="profileSaving"
+>
+  {{ profileSaving ? 'Enregistrement…' : 'Enregistrer' }}
+</button>

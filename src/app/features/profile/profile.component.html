@@ -1,0 +1,52 @@
+<button
+  type="button"
+  class="profile-backdrop"
+  (click)="close.emit()"
+  aria-label="Fermer mon profil"
+  tabindex="-1"
+></button>
+
+<div class="profile-menu" role="dialog" aria-label="Mon profil">
+  <div class="profile-head">
+    <img
+      *ngIf="profile.avatar; else menuInitials"
+      class="profile-avatar"
+      [src]="profile.avatar"
+      alt="Avatar de {{ profile.pseudo }}"
+    />
+    <ng-template #menuInitials>
+      <span
+        class="profile-avatar initials"
+        [style.background]="profileColor()"
+        [style.color]="initialsFg(profileColor())"
+        >{{ initials(profile.pseudo) }}</span
+      >
+    </ng-template>
+    <div class="profile-id">
+      <strong [style.color]="profileColor()">{{ profile.pseudo }}</strong>
+      <span class="profile-email">{{ profile.email }}</span>
+      <span class="profile-color">
+        <span
+          class="color-dot"
+          [style.background]="profileColor()"
+          aria-hidden="true"
+        ></span>
+        Ma couleur
+      </span>
+    </div>
+    <button
+      type="button"
+      class="close-menu"
+      (click)="close.emit()"
+      aria-label="Fermer mon profil"
+    >
+      ✕
+    </button>
+  </div>
+
+  <app-update-profile [profile]="profile" (saved)="onSaved($event)" />
+
+  <button type="button" class="logout-menu" (click)="logoutRequest.emit()">
+    Déconnexion
+  </button>
+</div>
