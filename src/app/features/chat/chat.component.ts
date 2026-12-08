@@ -3,7 +3,6 @@ import { Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { CHANNELS } from '../../core/services/chat.service';
 import { ChatService } from '../../core/services/chat.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
@@ -27,10 +26,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly subscriptions = new Subscription();
 
-  readonly channels = CHANNELS;
+  // Une seule salle pour le moment : les salons ont été retirés.
+  // ChatService reste sur son salon par défaut (« general »).
   messages: ChatMessage[] = [];
   members: UserProfile[] = [];
-  currentChannel = 'general';
   currentUserProfile: UserProfile | null = null;
   newMessage = '';
   error = '';
@@ -48,9 +47,6 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (!this.isBrowser) return; // SSR : on rend une salle vide, le direct démarre dans le navigateur.
     this.subscriptions.add(
       this.chatService.messages$.subscribe((messages) => (this.messages = messages)),
-    );
-    this.subscriptions.add(
-      this.chatService.channel$.subscribe((channel) => (this.currentChannel = channel)),
     );
     this.subscriptions.add(
       this.userService.users$.subscribe((users) => (this.members = users)),
@@ -76,10 +72,6 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.chatService.unsubscribe();
     this.userService.stopHeartbeat();
     this.userService.stopWatchingUsers();
-  }
-
-  get currentChannelLabel(): string {
-    return this.channels.find((c) => c.id === this.currentChannel)?.label ?? 'Général Cinéma';
   }
 
   get onlineCount(): number {
@@ -121,16 +113,6 @@ export class ChatComponent implements OnInit, OnDestroy {
     } catch {
       return '';
     }
-  }
-
-  changeChannel(channelId: string): void {
-    this.chatService.setChannel(channelId);
-    this.membersOpen = false;
-  }
-
-  onChannelSelected(event: Event): void {
-    const select = event.target as HTMLSelectElement | null;
-    if (select?.value) this.changeChannel(select.value);
   }
 
   toggleMembers(): void {

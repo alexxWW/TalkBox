@@ -1,32 +1,7 @@
 <div class="chat-layout">
-  <aside class="channels-panel" aria-label="Salons">
-    <h2>Salons</h2>
-    <ul class="channels">
-      <li *ngFor="let channel of channels">
-        <button
-          type="button"
-          [class.active]="channel.id === currentChannel"
-          (click)="changeChannel(channel.id)"
-          [title]="channel.description"
-        >
-          {{ channel.label }}
-        </button>
-      </li>
-    </ul>
-  </aside>
-
   <section class="room">
-    <div class="mobile-channels">
-      <label for="channel-select">Salon</label>
-      <select id="channel-select" [value]="currentChannel" (change)="onChannelSelected($event)">
-        <option *ngFor="let channel of channels" [value]="channel.id">
-          {{ channel.label }}
-        </option>
-      </select>
-    </div>
-
     <header class="room-header">
-      <h2>La Grande Salle Cinéma — {{ currentChannelLabel }}</h2>
+      <h2>La Grande Salle Cinéma</h2>
       <span class="online-count" title="Utilisateurs en ligne"><span class="dot"></span> {{ onlineCount }} en ligne</span>
       <button type="button" class="members-btn" (click)="toggleMembers()" [attr.aria-expanded]="membersOpen">
         Membres ({{ onlineCount }})
@@ -36,7 +11,7 @@
 
     <div class="messages">
       <p class="empty" *ngIf="messages.length === 0">
-        Aucun message pour l'instant dans ce salon. Sois le premier à écrire !
+        Aucun message pour l'instant. Sois le premier à écrire !
       </p>
       <article class="message" *ngFor="let message of messages" [class.pending]="message.pending">
         <img *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />

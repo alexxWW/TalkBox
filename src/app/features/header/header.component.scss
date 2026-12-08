@@ -1,9 +1,13 @@
-/* Barre supérieure TalkBox — mobile-first. */
+/* Barre supérieure TalkBox — très simple : logo à gauche, avatar à droite.
+   Pas de navigation, pas de slogan : rien ne peut pousser l'avatar hors
+   de l'écran ni le rendre inaccessible. */
 .topbar {
+  flex: none;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 0.5rem;
-  flex-wrap: wrap;
   padding: 0.6rem 0.75rem;
   padding-top: max(0.6rem, env(safe-area-inset-top));
   padding-left: max(0.75rem, env(safe-area-inset-left));
@@ -20,30 +24,13 @@
   padding: 0;
   border-radius: 0.75rem;
   text-decoration: none;
+  flex: none;
 }
 .brand .logo {
   width: 40px;
   height: 40px;
   display: block;
 }
-/* Slogan masqué sur petit écran : il écrasait la navigation. */
-.tagline { display: none; }
-
-nav {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-nav a {
-  color: #e4e4e7;
-  text-decoration: none;
-  font-size: 0.9rem;
-  padding: 0.5rem 0.6rem;
-  border-radius: 0.5rem;
-  white-space: nowrap;
-}
-nav a:hover { color: #f5c518; }
 
 /* --- Avatar en haut à droite --- */
 .header-user {
@@ -51,6 +38,7 @@ nav a:hover { color: #f5c518; }
   display: flex;
   align-items: center;
   flex: none;
+  margin-left: auto;
 }
 .avatar-btn {
   min-height: 0;
@@ -83,18 +71,14 @@ nav a:hover { color: #f5c518; }
   color: #52525b;
 }
 
-/* Tablette : 640–1024px — le slogan réapparaît, la navigation respire. */
+/* Tablette : 640–1024px */
 @media (min-width: 640px) {
   .topbar { gap: 1rem; padding: 0.75rem 1rem; }
   .brand .logo { width: 48px; height: 48px; }
-  .tagline { display: block; color: #a1a1aa; font-size: 0.85rem; }
-  nav { gap: 0.75rem; }
-  nav a { padding: 0.5rem 0.75rem; }
 }
 
 /* Desktop : > 1024px */
 @media (min-width: 1024px) {
-  nav { gap: 1rem; }
   .brand .logo { width: 56px; height: 56px; }
   .avatar-btn .avatar-img,
   .avatar-btn .avatar-initials,

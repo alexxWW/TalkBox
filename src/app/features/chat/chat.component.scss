@@ -1,8 +1,7 @@
-/* Chat TalkBox — mobile-first.
+/* Chat TalkBox — mobile-first, une seule salle pour le moment.
    Breakpoints : mobile < 640px, tablette 640–1024px, desktop > 1024px.
-   Mobile : une seule colonne, salons via le sélecteur, membres en tiroir.
-   Tablette : salons à gauche, membres en tiroir.
-   Desktop : salons à gauche, salle au centre (max 1280px), membres à droite. */
+   Mobile / tablette : une seule colonne, membres en tiroir.
+   Desktop : salle au centre (max 1280px), membres à droite. */
 
 /* --- Layout de base (mobile) ---
    La salle prend toute la hauteur de <main> (100dvh via App) :
@@ -16,51 +15,6 @@
   width: 100%;
   margin: 0 auto;
 }
-
-/* Sélecteur de salon, mobile uniquement. */
-.mobile-channels {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  background: #17171f;
-  border-bottom: 1px solid #2a2a35;
-}
-.mobile-channels label { font-size: 0.85rem; color: #a1a1aa; white-space: nowrap; }
-.mobile-channels select {
-  flex: 1;
-  min-height: 48px;
-  min-width: 0;
-  padding: 0.5rem 0.6rem;
-  border-radius: 0.6rem;
-  border: 1px solid #2a2a35;
-  background: #0b0b10;
-  color: #fff;
-}
-
-/* Panneau salons : masqué sur mobile (le sélecteur le remplace). */
-.channels-panel {
-  display: none;
-  background: #17171f;
-  border-right: 1px solid #2a2a35;
-  padding: 1rem;
-  overflow: auto;
-}
-.channels-panel h2 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; margin: 0 0 0.75rem; }
-.channels { list-style: none; padding: 0; margin: 0; }
-.channels button {
-  width: 100%;
-  min-height: 44px;
-  text-align: left;
-  padding: 0.6rem 0.75rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: transparent;
-  color: #e4e4e7;
-  cursor: pointer;
-}
-.channels button.active, .channels button:hover { background: #e50914; color: #fff; }
 
 /* Panneau membres : tiroir coulissant sur mobile/tablette, colonne à droite sur desktop. */
 .members-panel {
@@ -213,9 +167,6 @@
 
 /* --- Tablette : 640–1024px --- */
 @media (min-width: 640px) {
-  .chat-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
-  .channels-panel { display: block; }
-  .mobile-channels { display: none; }
   .room-header { padding: 0.75rem 1rem; }
   .room-header h2 { font-size: 1.05rem; flex: 1 1 auto; }
   .messages { padding: 1rem; }
@@ -226,7 +177,7 @@
 
 /* --- Desktop : > 1024px --- */
 @media (min-width: 1024px) {
-  .chat-layout { grid-template-columns: 240px minmax(0, 1fr) 260px; }
+  .chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
   .members-panel { display: block; position: static; transform: none; box-shadow: none; width: auto; }
   .members-panel .close-drawer, .members-btn, .backdrop, .backdrop.show { display: none; }
 }
