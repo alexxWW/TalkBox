@@ -1,20 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TalkBox">
   <title>TalkBox</title>
-  <!-- Fond salle obscure -->
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="#14141c" stroke="#e50914" stroke-width="4"/>
-  <!-- Pellicule cinéma en haut : bande dorée perforée -->
-  <rect x="20" y="18" width="88" height="16" rx="4" fill="#f5c518"/>
-  <rect x="28" y="22" width="8" height="8" rx="1.5" fill="#14141c"/>
-  <rect x="44" y="22" width="8" height="8" rx="1.5" fill="#14141c"/>
-  <rect x="60" y="22" width="8" height="8" rx="1.5" fill="#14141c"/>
-  <rect x="76" y="22" width="8" height="8" rx="1.5" fill="#14141c"/>
-  <rect x="92" y="22" width="8" height="8" rx="1.5" fill="#14141c"/>
-  <!-- Bulle de discussion rouge -->
-  <path d="M24 46 h80 a12 12 0 0 1 12 12 v22 a12 12 0 0 1 -12 12 H56 l-16 14 v-14 H24 a12 12 0 0 1 -12 -12 V58 a12 12 0 0 1 12 -12 Z" fill="#e50914"/>
-  <!-- Bouton lecture blanc dans la bulle -->
-  <path d="M52 58 L84 70 L52 84 Z" fill="#ffffff"/>
-  <!-- Trois points de discussion dorés, sous la lecture -->
-  <circle cx="44" cy="96" r="3.5" fill="#f5c518"/>
-  <circle cx="58" cy="96" r="3.5" fill="#f5c518"/>
-  <circle cx="72" cy="96" r="3.5" fill="#f5c518"/>
+  <!-- Fond clair, bordure rouge : les lettres noires restent lisibles -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#f4f4f5" stroke="#e50914" stroke-width="6"/>
+  <!-- Lettres T.B encrées en noir, contourées d'un liseret rouge -->
+  <text x="64" y="82" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="52" font-weight="900" letter-spacing="1" fill="#000000" stroke="#e50914" stroke-width="2.5" paint-order="stroke" stroke-linejoin="round">T.B</text>
 </svg>

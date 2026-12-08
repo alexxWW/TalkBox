@@ -18,7 +18,11 @@ html {
   text-size-adjust: 100%;
 }
 
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; height: 100%; }
+
+/* La page ne défile pas : le défilement se fait dans <main>
+   (auth) ou dans la liste des messages (chat) uniquement. */
+body { overflow: hidden; }
 
 body {
   background: var(--bg);

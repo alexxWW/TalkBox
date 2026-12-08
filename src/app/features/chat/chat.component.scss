@@ -4,19 +4,22 @@
    Tablette : salons à gauche, membres en tiroir.
    Desktop : salons à gauche, salle au centre (max 1280px), membres à droite. */
 
-/* --- Layout de base (mobile) --- */
+/* --- Layout de base (mobile) ---
+   La salle prend toute la hauteur de <main> (100dvh via App) :
+   seule la liste des messages défile, le compositeur reste fixé en bas. */
 .chat-layout {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 118px);
-  height: calc(100vh - 118px);
-  min-height: 420px;
+  height: 100%;
+  min-height: 0;
   max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
 }
 
 /* Sélecteur de salon, mobile uniquement. */
 .mobile-channels {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -117,6 +120,7 @@
 /* --- Salle --- */
 .room { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
 .room-header {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -157,7 +161,8 @@
   cursor: pointer;
 }
 
-.messages { flex: 1; min-height: 0; overflow: auto; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.9rem; }
+/* Seule cette zone défile : le compositeur reste toujours visible en bas. */
+.messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .empty { color: #a1a1aa; }
 .message { display: flex; gap: 0.5rem; max-width: 760px; }
 /* Message optimiste, en attente de confirmation serveur : légèrement estompé. */
@@ -172,9 +177,10 @@
   justify-content: center; font-weight: 700; font-size: 0.8rem;
 }
 
-/* Compositeur fixé en bas de la salle (flex, pas position:fixed) :
-   il reste visible au-dessus du clavier virtuel grâce à 100dvh. */
+/* Compositeur toujours visible en bas de la salle : il ne défile jamais
+   avec les messages, il reste ancré en bas grâce au layout flex 100dvh. */
 .composer {
+  flex: none;
   display: flex;
   gap: 0.5rem;
   padding: 0.75rem;
@@ -203,7 +209,7 @@
   cursor: pointer;
   flex: none;
 }
-.error { color: #fca5a5; font-size: 0.9rem; padding: 0 1rem 0.5rem; overflow-wrap: anywhere; }
+.error { flex: none; color: #fca5a5; font-size: 0.9rem; padding: 0 1rem 0.5rem; overflow-wrap: anywhere; }
 
 /* --- Tablette : 640–1024px --- */
 @media (min-width: 640px) {
