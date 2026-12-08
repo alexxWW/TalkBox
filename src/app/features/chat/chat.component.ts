@@ -9,6 +9,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
 import { UserService } from '../../core/services/user.service';
 import { ChatMessage, UserProfile } from '../../core/models';
+import { displayColor, initialsTextColor } from '../../core/user-color';
 
 @Component({
   selector: 'app-chat',
@@ -33,7 +34,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   currentUserProfile: UserProfile | null = null;
   newMessage = '';
   error = '';
-  avatarPending = '';
+  membersOpen = false;
 
   constructor() {
     this.seoService.setSeo({
@@ -60,7 +61,9 @@ export class ChatComponent implements OnInit, OnDestroy {
           await this.router.navigate(['/auth']);
           return;
         }
-        this.currentUserProfile = await this.userService.getProfile(user.uid);
+        const profile = await this.userService.getProfile(user.uid);
+        // Ancien profil sans couleur : on lui en attribue une et on l'enregistre.
+        this.currentUserProfile = profile ? await this.userService.ensureColor(user.uid, profile) : null;
         this.userService.startHeartbeat(user.uid);
       }),
     );
@@ -96,6 +99,21 @@ export class ChatComponent implements OnInit, OnDestroy {
     return (name || '?').trim().slice(0, 2).toUpperCase();
   }
 
+  /** Couleur d'un membre (stockée, sinon secours stable sur son uid/pseudo). */
+  memberColor(member: UserProfile): string {
+    return displayColor(member);
+  }
+
+  /** Couleur de l'auteur d'un message (copiée à l'envoi, sinon secours stable). */
+  messageColor(message: ChatMessage): string {
+    return message.authorColor || displayColor({ uid: message.authorId, pseudo: message.authorPseudo });
+  }
+
+  /** Couleur du texte des initiales sur un fond de couleur. */
+  initialsFg(bg: string): string {
+    return initialsTextColor(bg);
+  }
+
   formatTime(message: ChatMessage): string {
     try {
       const date = message.createdAt?.toDate?.() ?? new Date();
@@ -107,6 +125,20 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   changeChannel(channelId: string): void {
     this.chatService.setChannel(channelId);
+    this.membersOpen = false;
+  }
+
+  onChannelSelected(event: Event): void {
+    const select = event.target as HTMLSelectElement | null;
+    if (select?.value) this.changeChannel(select.value);
+  }
+
+  toggleMembers(): void {
+    this.membersOpen = !this.membersOpen;
+  }
+
+  closeMembers(): void {
+    this.membersOpen = false;
   }
 
   async send(): Promise<void> {
@@ -117,28 +149,6 @@ export class ChatComponent implements OnInit, OnDestroy {
       await this.chatService.sendMessage(text);
     } catch {
       this.error = "Impossible d'envoyer ce message. Réessaie.";
-    }
-  }
-
-  async onAvatarPicked(event: Event): Promise<void> {
-    if (!this.isBrowser) return;
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      this.avatarPending = await this.userService.compressAvatar(file);
-    } catch {
-      this.error = "Impossible de lire cette image.";
-    }
-  }
-
-  async saveAvatar(): Promise<void> {
-    const user = this.authService.currentUser;
-    if (!user || !this.avatarPending) return;
-    await this.userService.updateAvatar(user.uid, this.avatarPending);
-    this.avatarPending = '';
-    if (this.currentUserProfile) {
-      this.currentUserProfile = { ...this.currentUserProfile, avatar: this.avatarPending };
     }
   }
 

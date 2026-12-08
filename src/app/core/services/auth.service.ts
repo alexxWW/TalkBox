@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { getFirebaseAuth } from '../firebase';
 import { UserService } from './user.service';
+import { randomUserColor } from '../user-color';
 
 /**
  * Authentification Firebase (e-mail / mot de passe).
@@ -38,13 +39,14 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
-  /** Inscription : crée le compte Auth puis le profil Firestore. */
+  /** Inscription : crée le compte Auth puis le profil Firestore (avec une couleur aléatoire). */
   async signUp(pseudo: string, email: string, password: string, avatar: string): Promise<User> {
     const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), email, password);
     await this.userService.createProfile(credential.user.uid, {
       pseudo,
       email,
       avatar: avatar || '',
+      color: randomUserColor(),
     });
     return credential.user;
   }

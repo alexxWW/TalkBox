@@ -48,9 +48,29 @@ src/
 Données Firestore :
 
 ```text
-users/{uid}      pseudo, email, avatar (data URL JPEG 256 px), createdAt, lastSeen
-messages/{id}    authorId, authorPseudo, authorAvatar, text, channel, createdAt
+users/{uid}      pseudo, email, avatar (data URL JPEG 256 px), color (couleur aléatoire, stable), age (13–120, facultatif), createdAt, lastSeen
+messages/{id}    authorId, authorPseudo, authorAvatar, authorColor, text, channel, createdAt
 ```
+
+En-tête et profil : le titre texte a été remplacé par le logo `public/logo.svg`
+(bulle de discussion rouge + pellicule dorée, aussi utilisé comme favicon SVG,
+avec `favicon.ico` en repli). En haut à droite, l'avatar de l'utilisateur
+connecté (photo, ou initiales sur sa couleur aléatoire, ou pastille blanche
+neutre avec silhouette si aucun profil) ouvre le menu profil : pseudo, e-mail,
+couleur, âge (nombre entier 13–120, facultatif, stocké dans `users.age`) et
+changement d'avatar, plus déconnexion. Le menu se ferme en cliquant ailleurs
+ou avec Échap.
+
+Avatar : la photo est compressée en JPEG 256 px puis stockée dans le champ
+Firestore `users.avatar`. Changer d'avatar écrase ce champ avec la nouvelle
+data URL : l'ancien avatar est donc supprimé et remplacé, aucune ancienne
+copie ne reste. (Si l'avatar passait un jour par Firebase Storage, il faudrait
+supprimer l'ancien objet Storage avant d'écrire le nouveau — voir le
+commentaire dans `UserService.updateAvatar`.)
+
+Temps réel : les messages et la présence passent par le streaming Firestore (`onSnapshot`, connexion persistante de type WebSocket, sans polling), avec affichage optimiste — un message envoyé apparaît tout de suite chez son auteur, puis est remplacé par sa version serveur dès confirmation.
+
+Couleurs : chaque utilisateur reçoit une couleur aléatoire à l'inscription (palette cinéma lisible sur fond sombre dans `src/app/core/user-color.ts`), stockée dans `users.color` et utilisée pour son avatar « initiales » et son pseudo ; les anciens profils sans couleur en reçoivent une à leur prochaine connexion. Le compteur « ● N en ligne » en haut de la salle compte les profils dont `lastSeen` date de moins de 2 minutes (battements de présence toutes les 30 s), mis à jour en direct via `onSnapshot` sur `users`.
 
 Règles Firestore : voir `firestore.rules` (lecture si connecté, écriture
 uniquement sur son propre profil, messages créés avec son propre `authorId`

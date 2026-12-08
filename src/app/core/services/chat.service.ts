@@ -2,6 +2,7 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
+  Timestamp,
   addDoc,
   collection,
   limit,
@@ -13,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
 import { Channel, ChatMessage } from '../models';
+import { displayColor } from '../user-color';
 import { AuthService } from './auth.service';
 import { UserService } from './user.service';
 
@@ -47,6 +49,13 @@ export class ChatService {
 
   private messagesUnsubscribe: (() => void) | null = null;
 
+  /**
+   * Messages envoyés mais pas encore confirmés par le serveur.
+   * Ils s'affichent tout de suite (affichage optimiste) et sont retirés
+   * dès que le snapshot serveur les contient (déduplication ci-dessous).
+   */
+  private pendingMessages: ChatMessage[] = [];
+
   get currentChannel(): string {
     return this.channelSubject.value;
   }
@@ -59,7 +68,12 @@ export class ChatService {
     this.subscribe();
   }
 
-  /** Écoute en direct les messages du salon courant (navigateur uniquement). */
+  /**
+   * Écoute en direct les messages du salon courant (navigateur uniquement).
+   * Un seul listener actif à la fois : `subscribe()` désabonne l'ancien
+   * avant d'en créer un nouveau, et onSnapshot est un flux persistant
+   * (streaming Firestore, proche d'un WebSocket) — aucun polling.
+   */
   subscribe(): void {
     if (!this.isBrowser) return;
     this.messagesUnsubscribe?.();
@@ -71,30 +85,85 @@ export class ChatService {
       limit(200),
     );
     this.messagesUnsubscribe = onSnapshot(q, (snap) => {
-      this.messagesSubject.next(
-        snap.docs.map((d) => ({ id: d.id, ...(d.data() as ChatMessage) })),
-      );
+      const server = snap.docs.map((d) => ({ id: d.id, ...(d.data() as ChatMessage) }));
+      this.messagesSubject.next([...server, ...this.unconfirmedPending(server, channelId)]);
     });
+  }
+
+  /**
+   * Messages optimistes pas encore visibles côté serveur : un message
+   * optimiste est confirmé dès qu'un message serveur du même auteur, même
+   * texte et même salon arrive avec un horodatage proche (60 s).
+   */
+  private unconfirmedPending(server: ChatMessage[], channelId: string): ChatMessage[] {
+    return this.pendingMessages.filter((p) => {
+      if (p.channel !== channelId) return false;
+      const pendingAt = p.createdAt?.toDate?.().getTime() ?? 0;
+      return !server.some((s) => {
+        if (s.authorId !== p.authorId || s.text !== p.text || s.channel !== p.channel) return false;
+        const serverAt = s.createdAt?.toDate?.().getTime() ?? 0;
+        return Math.abs(serverAt - pendingAt) < 60_000;
+      });
+    });
+  }
+
+  /** Réémet la liste affichée sans un message optimiste retiré. */
+  private dropPending(pendingId: string): void {
+    this.pendingMessages = this.pendingMessages.filter((p) => p.id !== pendingId);
+    this.messagesSubject.next(this.messagesSubject.value.filter((m) => m.id !== pendingId));
   }
 
   unsubscribe(): void {
     this.messagesUnsubscribe?.();
     this.messagesUnsubscribe = null;
+    this.pendingMessages = [];
   }
 
-  /** Envoie un message dans le salon courant. */
+  /**
+   * Envoie un message dans le salon courant.
+   *
+   * Immédiateté : le message s'affiche tout de suite (affichage optimiste,
+   * horodatage client), sans attendre le serveur. L'écriture Firestore
+   * part en arrière-plan ; le snapshot en direct remplacera ensuite le
+   * message optimiste par sa version serveur, sans rechargement complet.
+   * Le profil est lu depuis le cache mémoire (UserService) : plus de lecture
+   * Firestore avant chaque envoi — c'était une cause concrète du délai.
+   */
   async sendMessage(text: string): Promise<void> {
     const user = this.authService.currentUser;
     const cleanText = text.trim();
     if (!user || !cleanText) return;
     const profile = await this.userService.getProfile(user.uid);
-    await addDoc(collection(getFirebaseDb(), 'messages'), {
+    const color = profile?.color ?? displayColor({ uid: user.uid });
+    const channel = this.channelSubject.value;
+    const pending: ChatMessage = {
+      id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       authorId: user.uid,
       authorPseudo: profile?.pseudo ?? user.email?.split('@')[0] ?? 'Utilisateur',
       authorAvatar: profile?.avatar ?? '',
+      authorColor: color,
       text: cleanText.slice(0, 1000),
-      channel: this.channelSubject.value,
-      createdAt: serverTimestamp(),
-    });
+      channel,
+      createdAt: Timestamp.now(),
+      pending: true,
+    };
+    this.pendingMessages.push(pending);
+    this.messagesSubject.next([...this.messagesSubject.value, pending]);
+    try {
+      await addDoc(collection(getFirebaseDb(), 'messages'), {
+        authorId: pending.authorId,
+        authorPseudo: pending.authorPseudo,
+        authorAvatar: pending.authorAvatar,
+        authorColor: pending.authorColor,
+        text: pending.text,
+        channel: pending.channel,
+        createdAt: serverTimestamp(),
+      });
+      // Succès : on laisse le message optimiste en place, le snapshot
+      // serveur le remplacera (déduplication dans unconfirmedPending).
+    } catch (e) {
+      this.dropPending(pending.id as string);
+      throw e;
+    }
   }
 }

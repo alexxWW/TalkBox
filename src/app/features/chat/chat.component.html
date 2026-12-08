@@ -1,5 +1,5 @@
 <div class="chat-layout">
-  <aside class="sidebar">
+  <aside class="channels-panel" aria-label="Salons">
     <h2>Salons</h2>
     <ul class="channels">
       <li *ngFor="let channel of channels">
@@ -13,33 +13,24 @@
         </button>
       </li>
     </ul>
-
-    <h3>En ligne ({{ onlineCount }})</h3>
-    <ul class="members">
-      <li *ngFor="let member of members" class="member">
-        <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
-        <ng-template #memberInitials>
-          <span class="initials">{{ initials(member.pseudo) }}</span>
-        </ng-template>
-        <span>{{ member.pseudo }}</span>
-        <span class="dot" [class.off]="!isOnline(member)"></span>
-      </li>
-    </ul>
-
-    <div class="my-avatar">
-      <label>
-        Changer ma photo
-        <input type="file" accept="image/*" (change)="onAvatarPicked($event)" />
-      </label>
-      <button type="button" *ngIf="avatarPending" (click)="saveAvatar()">Enregistrer ma photo</button>
-    </div>
   </aside>
 
   <section class="room">
+    <div class="mobile-channels">
+      <label for="channel-select">Salon</label>
+      <select id="channel-select" [value]="currentChannel" (change)="onChannelSelected($event)">
+        <option *ngFor="let channel of channels" [value]="channel.id">
+          {{ channel.label }}
+        </option>
+      </select>
+    </div>
+
     <header class="room-header">
       <h2>La Grande Salle Cinéma — {{ currentChannelLabel }}</h2>
-      <span class="live">En direct</span>
-      <span class="me" *ngIf="currentUserProfile">Connecté : {{ currentUserProfile.pseudo }}</span>
+      <span class="online-count" title="Utilisateurs en ligne"><span class="dot"></span> {{ onlineCount }} en ligne</span>
+      <button type="button" class="members-btn" (click)="toggleMembers()" [attr.aria-expanded]="membersOpen">
+        Membres ({{ onlineCount }})
+      </button>
       <button type="button" class="logout" (click)="logout()">Déconnexion</button>
     </header>
 
@@ -47,14 +38,19 @@
       <p class="empty" *ngIf="messages.length === 0">
         Aucun message pour l'instant dans ce salon. Sois le premier à écrire !
       </p>
-      <article class="message" *ngFor="let message of messages">
+      <article class="message" *ngFor="let message of messages" [class.pending]="message.pending">
         <img *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
         <ng-template #msgInitials>
-          <span class="initials">{{ initials(message.authorPseudo) }}</span>
+          <span
+            class="initials"
+            [style.background]="messageColor(message)"
+            [style.color]="initialsFg(messageColor(message))"
+            >{{ initials(message.authorPseudo) }}</span
+          >
         </ng-template>
         <div class="body">
           <div class="meta">
-            <strong>{{ message.authorPseudo }}</strong>
+            <strong [style.color]="messageColor(message)">{{ message.authorPseudo }}</strong>
             <span>{{ formatTime(message) }}</span>
           </div>
           <p>{{ message.text }}</p>
@@ -75,4 +71,37 @@
     </form>
     <p class="error" *ngIf="error" role="alert">{{ error }}</p>
   </section>
+
+  <aside class="members-panel" [class.open]="membersOpen" aria-label="Membres en ligne">
+    <div class="drawer-head">
+      <h3>En ligne ({{ onlineCount }})</h3>
+      <button type="button" class="close-drawer" (click)="closeMembers()" aria-label="Fermer le panneau des membres">
+        ✕
+      </button>
+    </div>
+    <ul class="members">
+      <li *ngFor="let member of members" class="member">
+        <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
+        <ng-template #memberInitials>
+          <span
+            class="initials"
+            [style.background]="memberColor(member)"
+            [style.color]="initialsFg(memberColor(member))"
+            >{{ initials(member.pseudo) }}</span
+          >
+        </ng-template>
+        <span class="member-name" [style.color]="memberColor(member)">{{ member.pseudo }}</span>
+        <span class="dot" [class.off]="!isOnline(member)"></span>
+      </li>
+    </ul>
+  </aside>
+
+  <button
+    type="button"
+    class="backdrop"
+    [class.show]="membersOpen"
+    (click)="closeMembers()"
+    aria-label="Fermer le panneau des membres"
+    tabindex="-1"
+  ></button>
 </div>

@@ -1,64 +1,226 @@
+/* Chat TalkBox — mobile-first.
+   Breakpoints : mobile < 640px, tablette 640–1024px, desktop > 1024px.
+   Mobile : une seule colonne, salons via le sélecteur, membres en tiroir.
+   Tablette : salons à gauche, membres en tiroir.
+   Desktop : salons à gauche, salle au centre (max 1280px), membres à droite. */
+
+/* --- Layout de base (mobile) --- */
 .chat-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  height: calc(100vh - 120px);
-  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 118px);
+  height: calc(100vh - 118px);
+  min-height: 420px;
+  max-width: 1280px;
+  margin: 0 auto;
 }
 
-.sidebar {
+/* Sélecteur de salon, mobile uniquement. */
+.mobile-channels {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: #17171f;
+  border-bottom: 1px solid #2a2a35;
+}
+.mobile-channels label { font-size: 0.85rem; color: #a1a1aa; white-space: nowrap; }
+.mobile-channels select {
+  flex: 1;
+  min-height: 48px;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid #2a2a35;
+  background: #0b0b10;
+  color: #fff;
+}
+
+/* Panneau salons : masqué sur mobile (le sélecteur le remplace). */
+.channels-panel {
+  display: none;
   background: #17171f;
   border-right: 1px solid #2a2a35;
   padding: 1rem;
   overflow: auto;
 }
-.sidebar h2, .sidebar h3 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; }
-.channels { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.channels-panel h2 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; margin: 0 0 0.75rem; }
+.channels { list-style: none; padding: 0; margin: 0; }
 .channels button {
-  width: 100%; text-align: left; padding: 0.6rem 0.75rem; border: 0; border-radius: 0.6rem;
-  background: transparent; color: #e4e4e7; cursor: pointer;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: #e4e4e7;
+  cursor: pointer;
 }
 .channels button.active, .channels button:hover { background: #e50914; color: #fff; }
 
-.members { list-style: none; padding: 0; }
-.member { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; font-size: 0.9rem; }
-.member img, .member .initials { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: auto; }
-.dot.off { background: #52525b; }
-.my-avatar { margin-top: 1.5rem; font-size: 0.85rem; color: #a1a1aa; }
-.my-avatar button { margin-top: 0.5rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 0.5rem; background: #f5c518; color: #111; font-weight: 700; cursor: pointer; }
-
-.room { display: flex; flex-direction: column; min-width: 0; }
-.room-header {
-  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
-  padding: 0.75rem 1rem; background: #17171f; border-bottom: 1px solid #2a2a35;
+/* Panneau membres : tiroir coulissant sur mobile/tablette, colonne à droite sur desktop. */
+.members-panel {
+  background: #17171f;
+  border-left: 1px solid #2a2a35;
+  padding: 1rem;
+  overflow: auto;
 }
-.room-header h2 { font-size: 1.05rem; margin: 0; flex: 1; }
-.live { background: #16a34a; color: #fff; font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 999px; }
-.me { font-size: 0.85rem; color: #a1a1aa; }
-.logout { padding: 0.5rem 0.75rem; border: 0; border-radius: 0.5rem; background: #26262f; color: #fff; cursor: pointer; }
+.members-panel h3 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; margin: 0 0 0.75rem; }
+.members-panel .close-drawer {
+  display: none;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #26262f;
+  color: #fff;
+}
+.members-panel .drawer-head { display: flex; align-items: center; }
+.members { list-style: none; padding: 0; margin: 0; }
+.member { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; font-size: 0.9rem; min-width: 0; }
+.member span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member img, .member .initials { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: auto; flex: none; }
+.dot.off { background: #52525b; }
+/* (Le changement d'avatar se fait désormais dans le menu profil de l'en-tête.) */
 
-.messages { flex: 1; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.9rem; }
+/* Tiroir membres : fermé par défaut sous 1024px. */
+@media (max-width: 1023px) {
+  .members-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(300px, 85vw);
+    padding-top: max(1rem, env(safe-area-inset-top));
+    transform: translateX(105%);
+    transition: transform 0.2s ease-out;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
+  }
+  .members-panel.open { transform: translateX(0); }
+  .members-panel .close-drawer { display: inline-block; }
+}
+.backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.55);
+  border: 0;
+  padding: 0;
+}
+.backdrop.show { display: block; }
+
+/* --- Salle --- */
+.room { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
+.room-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.75rem;
+  background: #17171f;
+  border-bottom: 1px solid #2a2a35;
+}
+.room-header h2 { font-size: 1rem; line-height: 1.25; margin: 0; flex: 1 1 100%; overflow-wrap: anywhere; }
+/* Compteur discret des utilisateurs en ligne, en haut à droite. */
+.online-count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #a1a1aa;
+  white-space: nowrap;
+}
+.online-count .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: 0; }
+.members-btn {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #26262f;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.logout {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #26262f;
+  color: #fff;
+  cursor: pointer;
+}
+
+.messages { flex: 1; min-height: 0; overflow: auto; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .empty { color: #a1a1aa; }
-.message { display: flex; gap: 0.6rem; max-width: 760px; }
-.message img, .message .initials { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
-.message .body { background: #17171f; border: 1px solid #2a2a35; border-radius: 0.75rem; padding: 0.6rem 0.8rem; min-width: 0; }
-.message .meta { font-size: 0.75rem; color: #a1a1aa; margin-bottom: 0.25rem; display: flex; gap: 0.5rem; }
-.message p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.message { display: flex; gap: 0.5rem; max-width: 760px; }
+/* Message optimiste, en attente de confirmation serveur : légèrement estompé. */
+.message.pending { opacity: 0.65; }
+.message img, .message .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
+.message .body { background: #17171f; border: 1px solid #2a2a35; border-radius: 0.75rem; padding: 0.6rem 0.8rem; min-width: 0; max-width: 100%; }
+.message .meta { font-size: 0.75rem; color: #a1a1aa; margin-bottom: 0.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.message p { margin: 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
 
 .initials {
   background: #e50914; color: #fff; display: inline-flex; align-items: center;
   justify-content: center; font-weight: 700; font-size: 0.8rem;
 }
 
-.composer { display: flex; gap: 0.5rem; padding: 0.75rem; background: #17171f; border-top: 1px solid #2a2a35; }
-.composer input {
-  flex: 1; padding: 0.75rem; border-radius: 0.6rem; border: 1px solid #2a2a35;
-  background: #0b0b10; color: #fff;
+/* Compositeur fixé en bas de la salle (flex, pas position:fixed) :
+   il reste visible au-dessus du clavier virtuel grâce à 100dvh. */
+.composer {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  background: #17171f;
+  border-top: 1px solid #2a2a35;
 }
-.composer button { padding: 0.75rem 1.25rem; border: 0; border-radius: 0.6rem; background: #e50914; color: #fff; font-weight: 700; cursor: pointer; }
-.error { color: #fca5a5; font-size: 0.9rem; padding: 0 1rem; }
+.composer input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid #2a2a35;
+  background: #0b0b10;
+  color: #fff;
+}
+.composer button {
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #e50914;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+.error { color: #fca5a5; font-size: 0.9rem; padding: 0 1rem 0.5rem; overflow-wrap: anywhere; }
 
-@media (max-width: 720px) {
-  .chat-layout { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
+/* --- Tablette : 640–1024px --- */
+@media (min-width: 640px) {
+  .chat-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+  .channels-panel { display: block; }
+  .mobile-channels { display: none; }
+  .room-header { padding: 0.75rem 1rem; }
+  .room-header h2 { font-size: 1.05rem; flex: 1 1 auto; }
+  .messages { padding: 1rem; }
+  .message { gap: 0.6rem; }
+  .message img, .message .initials { width: 40px; height: 40px; }
+  .composer button { padding: 0.75rem 1.25rem; }
+}
+
+/* --- Desktop : > 1024px --- */
+@media (min-width: 1024px) {
+  .chat-layout { grid-template-columns: 240px minmax(0, 1fr) 260px; }
+  .members-panel { display: block; position: static; transform: none; box-shadow: none; width: auto; }
+  .members-panel .close-drawer, .members-btn, .backdrop, .backdrop.show { display: none; }
 }

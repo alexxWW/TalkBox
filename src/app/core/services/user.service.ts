@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
 import { UserProfile } from '../models';
+import { displayColor, randomUserColor } from '../user-color';
 
 const AVATAR_SIZE = 256;
 
@@ -30,27 +31,105 @@ export class UserService {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private usersUnsubscribe: (() => void) | null = null;
 
+  /**
+   * Cache mémoire des profils déjà lus : l'envoi d'un message ne doit pas
+   * attendre une lecture Firestore à chaque fois (c'était une cause de délai).
+   */
+  private readonly profileCache = new Map<string, UserProfile>();
+
   async createProfile(
     uid: string,
-    profile: Pick<UserProfile, 'pseudo' | 'email' | 'avatar'>,
+    profile: Pick<UserProfile, 'pseudo' | 'email' | 'avatar'> & { color?: string },
   ): Promise<void> {
-    await setDoc(doc(getFirebaseDb(), 'users', uid), {
+    const color = profile.color || randomUserColor();
+    const data = {
       pseudo: profile.pseudo,
       email: profile.email,
       avatar: profile.avatar || '',
+      color,
       createdAt: serverTimestamp(),
       lastSeen: serverTimestamp(),
-    });
+    };
+    await setDoc(doc(getFirebaseDb(), 'users', uid), data);
+    // Cache : les horodatages serveur ne sont pas encore connus, on met null.
+    this.profileCache.set(uid, { uid, ...data, createdAt: null, lastSeen: null });
   }
 
   async getProfile(uid: string): Promise<UserProfile | null> {
+    const cached = this.profileCache.get(uid);
+    if (cached) return cached;
     const snap = await getDoc(doc(getFirebaseDb(), 'users', uid));
     if (!snap.exists()) return null;
-    return { uid: snap.id, ...(snap.data() as UserProfile) };
+    const profile = { uid: snap.id, ...(snap.data() as UserProfile) };
+    this.profileCache.set(uid, profile);
+    return profile;
   }
 
+  /**
+   * Anciens profils sans couleur : attribue une couleur aléatoire à la
+   * première connexion et l'enregistre dans Firestore (stable ensuite).
+   */
+  async ensureColor(uid: string, profile: UserProfile): Promise<UserProfile> {
+    if (profile.color) return profile;
+    const color = randomUserColor();
+    try {
+      await updateDoc(doc(getFirebaseDb(), 'users', uid), { color });
+    } catch {
+      // Écriture impossible (règles, réseau) : on garde la couleur en mémoire.
+    }
+    const updated = { ...profile, color };
+    this.profileCache.set(uid, updated);
+    return updated;
+  }
+
+  /** Couleur à afficher pour un utilisateur (couleur stockée, sinon secours stable). */
+  displayColor(profile: Pick<UserProfile, 'color' | 'uid' | 'pseudo'>): string {
+    return displayColor(profile);
+  }
+
+  /**
+   * Met à jour le profil (âge et/ou avatar) d'un utilisateur.
+   * Seuls les champs fournis sont écrits ; un champ absent n'est pas touché.
+   * L'âge `null` efface la valeur (champ facultatif).
+   */
+  async updateProfile(
+    uid: string,
+    patch: { age?: number | null; avatar?: string },
+  ): Promise<void> {
+    const data: Record<string, unknown> = {};
+    if ('age' in patch) data['age'] = patch.age ?? null;
+    if (patch.avatar !== undefined) data['avatar'] = patch.avatar;
+    if (Object.keys(data).length === 0) return;
+    await updateDoc(doc(getFirebaseDb(), 'users', uid), data);
+    const cached = this.profileCache.get(uid);
+    if (cached) this.profileCache.set(uid, { ...cached, ...data } as UserProfile);
+  }
+
+  /** Âge valide ? Entier entre 13 et 120 ans, ou null (non renseigné). */
+  static isValidAge(age: number | null): boolean {
+    return age === null || (Number.isInteger(age) && age >= 13 && age <= 120);
+  }
+
+  async updateAge(uid: string, age: number | null): Promise<void> {
+    if (!UserService.isValidAge(age)) {
+      throw new Error("L'âge doit être un nombre entier entre 13 et 120 ans.");
+    }
+    await this.updateProfile(uid, { age });
+  }
+
+  /**
+   * Remplace l'avatar par une nouvelle photo.
+   *
+   * Dans l'architecture actuelle, l'avatar est une data URL stockée dans le
+   * champ Firestore `users.avatar` : l'écriture écrase l'ancienne valeur,
+   * qui disparaît donc complètement — aucun ancien fichier ne reste.
+   * Si un jour l'avatar passait par Firebase Storage avec un champ
+   * `avatarStoragePath`, il faudrait supprimer l'ancien objet Storage
+   * (deleteObject) AVANT d'écrire le nouveau, pour ne pas laisser
+   * d'orphelin ; sans Storage pour l'instant, l'écrasement du champ suffit.
+   */
   async updateAvatar(uid: string, avatarDataUrl: string): Promise<void> {
-    await updateDoc(doc(getFirebaseDb(), 'users', uid), { avatar: avatarDataUrl });
+    await this.updateProfile(uid, { avatar: avatarDataUrl });
   }
 
   /** Met à jour `lastSeen` (présence « en ligne »). */
