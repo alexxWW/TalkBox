@@ -11,7 +11,8 @@ service cloud.firestore {
 
     // Messages du chat : lecture si connecté, création uniquement avec
     // son propre identifiant comme auteur, dans un salon autorisé.
-    // Aucune modification ni suppression.
+    // Aucune modification. Suppression uniquement pour les messages de
+    // plus de 60 jours (rétention de 2 mois, nettoyage automatique).
     match /messages/{messageId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
@@ -19,7 +20,9 @@ service cloud.firestore {
         && request.resource.data.channel in [
           'general', 'films', 'series', 'actus', 'coups-de-coeur'
         ];
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if request.auth != null
+        && resource.data.createdAt < request.time - duration.value(60, 'd');
     }
   }
 }

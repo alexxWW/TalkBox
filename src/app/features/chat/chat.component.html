@@ -1,12 +1,9 @@
 <div class="chat-layout">
   <section class="room">
     <header class="room-header">
-      <h2>La Grande Salle Cinéma</h2>
-      <span class="online-count" title="Utilisateurs en ligne"><span class="dot"></span> {{ onlineCount }} en ligne</span>
       <button type="button" class="members-btn" (click)="toggleMembers()" [attr.aria-expanded]="membersOpen">
-        Membres ({{ onlineCount }})
+        Connectés ({{ onlineCount }})
       </button>
-      <button type="button" class="logout" (click)="logout()">Déconnexion</button>
     </header>
 
     <div class="messages">
@@ -38,7 +35,7 @@
         type="text"
         [(ngModel)]="newMessage"
         name="newMessage"
-        placeholder="Écris ton message sur le cinéma…"
+        placeholder="Écris ton message"
         maxlength="1000"
         autocomplete="off"
       />
@@ -47,9 +44,9 @@
     <p class="error" *ngIf="error" role="alert">{{ error }}</p>
   </section>
 
-  <aside class="members-panel" [class.open]="membersOpen" aria-label="Membres en ligne">
+  <aside class="members-panel" [class.open]="membersOpen" aria-label="Utilisateurs connectés">
     <div class="drawer-head">
-      <h3>En ligne ({{ onlineCount }})</h3>
+      <h3>Connectés ({{ onlineCount }})</h3>
       <button type="button" class="close-drawer" (click)="closeMembers()" aria-label="Fermer le panneau des membres">
         ✕
       </button>

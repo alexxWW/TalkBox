@@ -5,7 +5,6 @@ import { User } from 'firebase/auth';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { UserProfile } from '../../core/models';
-import { displayColor, initialsTextColor } from '../../core/user-color';
 import { ProfileComponent } from '../profile/profile.component';
 
 /**
@@ -49,21 +48,6 @@ export class HeaderComponent implements OnInit {
     this.currentUserProfile = profile
       ? await this.userService.ensureColor(uid, profile)
       : null;
-  }
-
-  initials(name: string | undefined): string {
-    return (name || '?').trim().slice(0, 2).toUpperCase();
-  }
-
-  /** Couleur de l'utilisateur connecté (stockée, sinon secours stable). */
-  profileColor(): string {
-    return this.currentUserProfile
-      ? displayColor(this.currentUserProfile)
-      : '#e50914';
-  }
-
-  initialsFg(bg: string): string {
-    return initialsTextColor(bg);
   }
 
   toggleProfileMenu(): void {

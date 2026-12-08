@@ -5,6 +5,8 @@ import {
   Timestamp,
   addDoc,
   collection,
+  deleteDoc,
+  doc,
   limit,
   onSnapshot,
   orderBy,
@@ -32,8 +34,10 @@ export const DEFAULT_CHANNEL = 'general';
 /**
  * Messages Firestore (collection `messages`), en direct via onSnapshot.
  * Règles : lecture si connecté, création uniquement avec son propre
- * authorId, aucune modification ni suppression.
+ * authorId, aucune modification, suppression uniquement des messages
+ * de plus de 60 jours (rétention de 2 mois).
  */
+export const MESSAGE_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;
 @Injectable({ providedIn: 'root' })
 export class ChatService {
   private readonly platformId = inject(PLATFORM_ID);
@@ -48,6 +52,9 @@ export class ChatService {
   readonly channel$: Observable<string> = this.channelSubject.asObservable();
 
   private messagesUnsubscribe: (() => void) | null = null;
+
+  /** Identifiants des messages anciens déjà effacés (ou en cours). */
+  private readonly cleanedOldIds = new Set<string>();
 
   /**
    * Messages envoyés mais pas encore confirmés par le serveur.
@@ -86,8 +93,30 @@ export class ChatService {
     );
     this.messagesUnsubscribe = onSnapshot(q, (snap) => {
       const server = snap.docs.map((d) => ({ id: d.id, ...(d.data() as ChatMessage) }));
-      this.messagesSubject.next([...server, ...this.unconfirmedPending(server, channelId)]);
+      // Rétention de 2 mois : les messages de plus de 60 jours sont
+      // effacés de Firestore et ne s'affichent plus.
+      const cutoff = Date.now() - MESSAGE_RETENTION_MS;
+      const fresh = server.filter((m) => {
+        const at = m.createdAt?.toDate?.().getTime() ?? 0;
+        return at === 0 || at >= cutoff;
+      });
+      this.cleanupOldMessages(server, cutoff);
+      this.messagesSubject.next([...fresh, ...this.unconfirmedPending(fresh, channelId)]);
     });
+  }
+
+  /** Efface de Firestore les messages de plus de 60 jours (une fois chacun). */
+  private cleanupOldMessages(server: ChatMessage[], cutoff: number): void {
+    for (const m of server) {
+      const id = m.id as string | undefined;
+      const at = m.createdAt?.toDate?.().getTime() ?? 0;
+      if (!id || at === 0 || at >= cutoff || this.cleanedOldIds.has(id)) continue;
+      this.cleanedOldIds.add(id);
+      void deleteDoc(doc(getFirebaseDb(), 'messages', id)).catch(() => {
+        // Échec (règles, réseau) : on réessaiera au prochain snapshot.
+        this.cleanedOldIds.delete(id);
+      });
+    }
   }
 
   /**

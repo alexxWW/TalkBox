@@ -77,42 +77,24 @@
   flex: none;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   background: #17171f;
   border-bottom: 1px solid #2a2a35;
 }
-.room-header h2 { font-size: 1rem; line-height: 1.25; margin: 0; flex: 1 1 100%; overflow-wrap: anywhere; }
-/* Compteur discret des utilisateurs en ligne, en haut à droite. */
-.online-count {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  color: #a1a1aa;
-  white-space: nowrap;
-}
-.online-count .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: 0; }
+/* « Connectés (N) », à droite de la page, en un peu plus petit. */
 .members-btn {
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0.4rem 0.6rem;
   border: 0;
   border-radius: 0.5rem;
   background: #26262f;
   color: #fff;
+  font-size: 0.8rem;
   cursor: pointer;
   white-space: nowrap;
-}
-.logout {
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #26262f;
-  color: #fff;
-  cursor: pointer;
 }
 
 /* Seule cette zone défile : le compositeur reste toujours visible en bas. */
@@ -167,8 +149,7 @@
 
 /* --- Tablette : 640–1024px --- */
 @media (min-width: 640px) {
-  .room-header { padding: 0.75rem 1rem; }
-  .room-header h2 { font-size: 1.05rem; flex: 1 1 auto; }
+  .room-header { padding: 0.5rem 1rem; }
   .messages { padding: 1rem; }
   .message { gap: 0.6rem; }
   .message img, .message .initials { width: 40px; height: 40px; }

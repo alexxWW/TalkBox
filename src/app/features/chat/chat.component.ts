@@ -134,8 +134,4 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
   }
 
-  async logout(): Promise<void> {
-    await this.authService.signOut();
-    await this.router.navigate(['/auth']);
-  }
 }
