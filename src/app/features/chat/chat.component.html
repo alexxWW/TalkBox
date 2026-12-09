@@ -30,7 +30,7 @@
           <img
             *ngIf="message.gif?.url"
             class="message-gif"
-            [src]="message.gif.url"
+            [src]="message.gif.displayUrl || message.gif.url"
             [alt]="message.gif.title || 'GIF'"
             loading="lazy"
           />

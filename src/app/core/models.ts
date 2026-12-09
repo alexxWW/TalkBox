@@ -50,8 +50,14 @@ export interface GifAttachment {
   giphyId: string;
   /** Titre du GIF (pour l'accessibilité). */
   title: string;
-  /** URL du GIF (largeur fixe ~200 px, adaptée au tchat). */
+  /** URL du GIF en largeur fixe ~200 px : vignette du sélecteur. */
   url: string;
+  /**
+   * URL du GIF en plus grand format (affichage dans le tchat).
+   * Absente sur les messages envoyés avant son ajout : l'affichage
+   * retombe alors sur `url`.
+   */
+  displayUrl?: string;
 }
 
 export interface ChatMessage {

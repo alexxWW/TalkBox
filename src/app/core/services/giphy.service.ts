@@ -72,11 +72,25 @@ export class GiphyService {
       .then((data) =>
         (data?.data ?? [])
           .filter((g: { images?: { fixed_width?: { url?: string } } }) => g.images?.fixed_width?.url)
-          .map((g: { id: string; title?: string; images: { fixed_width: { url: string } } }) => ({
-            giphyId: g.id,
-            title: g.title || 'GIF',
-            url: g.images.fixed_width.url,
-          })),
+          .map(
+            (g: {
+              id: string;
+              title?: string;
+              images: {
+                fixed_width: { url: string };
+                downsized_medium?: { url?: string };
+                original?: { url?: string };
+              };
+            }) => ({
+              giphyId: g.id,
+              title: g.title || 'GIF',
+              // Vignette légère pour le sélecteur, grand format pour le
+              // tchat (le 200 px seul s'affichait trop petit).
+              url: g.images.fixed_width.url,
+              displayUrl:
+                g.images.downsized_medium?.url || g.images.original?.url || g.images.fixed_width.url,
+            }),
+          ),
       )
       .catch(() => []);
     const timeout = new Promise<GifAttachment[]>((resolve) =>

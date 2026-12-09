@@ -235,10 +235,11 @@
 .hashtag { color: #f5c518; font-weight: 700; text-decoration: none; }
 .hashtag:hover { text-decoration: underline; }
 
-/* GIF Giphy joint à un message (largeur fixe ~200 px côté Giphy). */
+/* GIF Giphy joint à un message : affiché en grand format (le 200 px
+   du sélecteur était trop petit dans le fil). */
 .message-gif {
   display: block;
-  max-width: 200px;
+  max-width: min(320px, 72vw);
   width: 100%;
   border-radius: 0.5rem;
   border: 1px solid #2a2a35;
