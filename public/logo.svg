@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TalkBox">
   <title>TalkBox</title>
-  <!-- Que le T.B entouré d'un liseret rouge, sans fond de couleur -->
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="none" stroke="#e50914" stroke-width="6"/>
-  <!-- Lettres T.B encrées en noir, contourées d'un liseret rouge -->
+  <!-- Que le T.B, sans contour englobant, sans fond de couleur -->
   <text x="64" y="82" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="52" font-weight="900" letter-spacing="1" fill="#000000" stroke="#e50914" stroke-width="4" paint-order="stroke" stroke-linejoin="round">T.B</text>
 </svg>
