@@ -17,29 +17,16 @@
   min-height: 0;
 }
 
-app-header {
-  flex: none;
-}
-
+/* Le style des hôtes des composants (app-header, app-chat, app-auth)
+   vit dans le fichier SCSS de chaque composant (:host) : une règle
+   comme « main app-chat » écrite ici ne s'applique jamais, car
+   l'encapsulation d'Angular ne donne pas à l'hôte d'un composant
+   enfant l'attribut de AppComponent. C'est ce qui cassait le
+   défilement du chat (voir chat.component.scss). */
 main {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-main app-chat {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-main app-auth {
-  flex: 1;
-  min-height: 0;
-  display: block;
-  overflow-y: auto;
 }

@@ -1,4 +1,14 @@
 /* Auth — mobile-first : carte pleine largeur, cibles tactiles >= 44px. */
+/* L'hôte prend la hauteur de <main> et défile si le formulaire dépasse
+   (la règle « main app-auth » dans app.scss ne s'appliquait jamais,
+   même cause que pour le chat, voir app.scss). */
+:host {
+  flex: 1;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+}
+
 .auth-card {
   max-width: 430px;
   margin: 1rem auto;

@@ -1,6 +1,13 @@
 /* Barre supérieure TalkBox — très simple : logo à gauche, avatar à droite.
    Pas de navigation, pas de slogan : rien ne peut pousser l'avatar hors
    de l'écran ni le rendre inaccessible. */
+/* L'hôte ne doit pas rétrécir dans la colonne flex de l'app (la règle
+   « app-header » dans app.scss ne s'appliquait jamais, voir app.scss). */
+:host {
+  display: block;
+  flex: none;
+}
+
 .topbar {
   flex: none;
   display: flex;

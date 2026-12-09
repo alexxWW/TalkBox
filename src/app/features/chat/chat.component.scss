@@ -3,6 +3,21 @@
    Mobile / tablette : une seule colonne, membres en tiroir.
    Desktop : salle au centre (max 1280px), membres à droite. */
 
+/* L'hôte du composant est le maillon qui manquait à la chaîne flex :
+   la règle « main app-chat » dans app.scss ne s'appliquait jamais, car
+   l'encapsulation d'Angular ne donne pas à l'hôte du composant routé
+   l'attribut de AppComponent. Sans elle, la salle grandissait avec les
+   messages, la liste n'avait plus de hauteur limitée, ne pouvait pas
+   défiler du tout (ni à la main, ni toute seule) et les nouveaux
+   messages sortaient de la fenêtre, inaccessibles. */
+:host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 /* --- Layout de base (mobile) ---
    La salle prend toute la hauteur de <main> (100dvh via App) :
    seule la liste des messages défile, le compositeur reste fixé en bas. */
