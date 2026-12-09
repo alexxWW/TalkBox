@@ -16,6 +16,17 @@ import { randomUserColor } from '../user-color';
  * Authentification Firebase (e-mail / mot de passe).
  * Le mot de passe est haché et géré par Firebase Authentication :
  * il n'est jamais stocké dans Firestore, ni dans le code.
+ *
+ * Persistance : celle par défaut de Firebase (locale). La session est
+ * conservée dans le navigateur : quand l'utilisateur revient, tant que
+ * sa session n'a pas expiré, il est reconnecté automatiquement, sans
+ * ressaisir ses identifiants (le jeton est rafraîchi tout seul par
+ * Firebase ; une reconnexion manuelle n'est demandée que si la session
+ * a expiré ou a été révoquée). La « déconnexion à la fermeture de la
+ * fenêtre » ne passe donc PAS par l'effacement de la session — sinon
+ * il faudrait se reconnecter à chaque retour — mais par la présence
+ * (voir UserService.startHeartbeat) : à la fermeture, l'utilisateur
+ * sort immédiatement de « Connectés ».
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {

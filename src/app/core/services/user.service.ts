@@ -36,6 +36,7 @@ export class UserService {
   private watchedProfileUid: string | null = null;
 
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private pagehideHandler: (() => void) | null = null;
   private usersUnsubscribe: (() => void) | null = null;
 
   /**
@@ -154,12 +155,39 @@ export class UserService {
     this.stopHeartbeat();
     void this.touchLastSeen(uid);
     this.heartbeatTimer = setInterval(() => void this.touchLastSeen(uid), 30_000);
+    // Fermeture de la fenêtre / de l'app : l'utilisateur est déconnecté
+    // du salon immédiatement (il sort de « Connectés » sans attendre
+    // l'expiration du battement). Sa session Firebase, elle, est
+    // conservée : à son retour, tant qu'elle n'a pas expiré, il est
+    // reconnecté automatiquement, sans ressaisir ses identifiants.
+    this.pagehideHandler = () => {
+      this.stopHeartbeat();
+      void this.markOffline(uid);
+    };
+    window.addEventListener('pagehide', this.pagehideHandler);
   }
 
   stopHeartbeat(): void {
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
+    }
+    if (this.pagehideHandler) {
+      window.removeEventListener('pagehide', this.pagehideHandler);
+      this.pagehideHandler = null;
+    }
+  }
+
+  /**
+   * Marque l'utilisateur hors ligne immédiatement (`lastSeen` très
+   * ancien). Au mieux : si l'écriture n'aboutit pas (page déjà tuée),
+   * l'expiration du battement (2 min) prend le relais.
+   */
+  async markOffline(uid: string): Promise<void> {
+    try {
+      await updateDoc(doc(getFirebaseDb(), 'users', uid), { lastSeen: new Date(0) });
+    } catch {
+      // Déconnexion en cours : on ignore, le battement expirera tout seul.
     }
   }
 
