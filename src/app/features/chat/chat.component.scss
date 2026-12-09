@@ -113,10 +113,14 @@
   justify-content: center; font-weight: 700; font-size: 0.8rem;
 }
 
-/* Compositeur toujours visible en bas de la salle : il ne défile jamais
-   avec les messages, il reste ancré en bas grâce au layout flex 100dvh. */
+/* Compositeur collé en bas de la page : il ne défile jamais avec les
+   messages, il reste ancré en bas grâce au layout flex 100dvh, et en
+   position sticky il suit aussi le défilement de la page. */
 .composer {
   flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   display: flex;
   gap: 0.5rem;
   padding: 0.75rem;

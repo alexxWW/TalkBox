@@ -1,6 +1,7 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, HostListener, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { User } from 'firebase/auth';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
@@ -18,11 +19,12 @@ import { ProfileComponent } from '../profile/profile.component';
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly subscriptions = new Subscription();
 
   currentUser: User | null = null;
   currentUserProfile: UserProfile | null = null;
@@ -32,19 +34,41 @@ export class HeaderComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.isBrowser) return; // SSR : l'auth démarre dans le navigateur.
-    this.authService.currentUser$.subscribe((user) => {
-      this.currentUser = user;
-      if (!user) {
-        this.currentUserProfile = null;
-        this.profileMenuOpen = false;
-        return;
-      }
-      void this.loadProfile(user.uid);
-    });
+    this.subscriptions.add(
+      this.authService.currentUser$.subscribe((user) => {
+        this.currentUser = user;
+        if (!user) {
+          this.currentUserProfile = null;
+          this.profileMenuOpen = false;
+          return;
+        }
+        void this.loadProfile(user.uid);
+        // Écoute en direct démarrée une fois connecté (lecture Firestore
+        // réservée aux connectés) : voir ci-dessous.
+        this.userService.watchUsers();
+      }),
+    );
+    // L'avatar doit s'afficher dès qu'il existe, sans clic : on écoute
+    // aussi les profils en direct. Dès que Firestore renvoie le profil
+    // de l'utilisateur connecté (avec son avatar), l'en-tête se met à
+    // jour toute seule — et aussi après un changement d'avatar.
+    this.subscriptions.add(
+      this.userService.users$.subscribe((users) => {
+        if (!this.currentUser) return;
+        const mine = users.find((u) => u.uid === this.currentUser?.uid);
+        if (mine) this.currentUserProfile = mine;
+      }),
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
   }
 
   private async loadProfile(uid: string): Promise<void> {
     const profile = await this.userService.getProfile(uid);
+    // Ne pas écraser un profil déjà reçu en direct par une lecture plus ancienne.
+    if (this.currentUserProfile?.uid === uid && this.currentUserProfile.avatar) return;
     this.currentUserProfile = profile
       ? await this.userService.ensureColor(uid, profile)
       : null;
