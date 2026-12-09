@@ -1,5 +1,15 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  PLATFORM_ID,
+  ViewChild,
+  afterRenderEffect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -39,6 +49,17 @@ export class ChatComponent implements OnInit, OnDestroy {
   error = signal('');
   membersOpen = false;
 
+  /**
+   * Faut-il suivre le dernier message ? Oui au départ, oui quand
+   * l'utilisateur était déjà en bas, non quand il remonte lire
+   * l'historique (voir onMessagesScroll). Un signal : le défilement est
+   * déclenché par le rendu lui-même (afterRenderEffect), jamais par un
+   * minuteur — les tentatives avec requestAnimationFrame défilaient avant
+   * que la nouvelle liste soit rendue, donc sur une hauteur périmée, et
+   * la liste restait en haut.
+   */
+  private stickToBottom = signal(true);
+
   /** Liste des messages : on la fait défiler jusqu'en bas quand de nouveaux messages arrivent. */
   @ViewChild('messagesList') private messagesList?: ElementRef<HTMLDivElement>;
 
@@ -47,6 +68,16 @@ export class ChatComponent implements OnInit, OnDestroy {
       title: 'La Grande Salle Cinéma — TalkBox',
       description:
         'Discute films, séries, sorties et coups de cœur en direct dans La Grande Salle Cinéma de TalkBox, le salon des cinéphiles.',
+    });
+    // Défilement après chaque rendu de la liste : la hauteur mesurée est
+    // alors celle des messages affichés, pas celle d'avant le rendu.
+    afterRenderEffect(() => {
+      // Lecture des signaux : l'effet se relance quand ils changent.
+      const hasMessages = this.messages().length > 0;
+      const follow = this.stickToBottom();
+      if (!this.isBrowser || !hasMessages || !follow) return;
+      const list = this.messagesList?.nativeElement;
+      if (list) list.scrollTop = list.scrollHeight;
     });
   }
 
@@ -62,7 +93,9 @@ export class ChatComponent implements OnInit, OnDestroy {
           !list || list.scrollHeight - list.scrollTop - list.clientHeight < 150;
         const firstLoad = this.messages().length === 0;
         this.messages.set(messages);
-        if (nearBottom || firstLoad) this.scrollToBottom();
+        // Le défilement lui-même a lieu dans afterRenderEffect, une fois
+        // la nouvelle liste rendue.
+        this.stickToBottom.set(nearBottom || firstLoad);
       }),
     );
     this.subscriptions.add(
@@ -153,25 +186,25 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.newMessage = '';
     try {
       await this.chatService.sendMessage(text);
-      // Après un envoi, on veut voir son message : on descend tout en bas.
-      this.scrollToBottom();
+      // Après un envoi, on veut voir son message : on suit le bas,
+      // le défilement a lieu au rendu suivant (afterRenderEffect).
+      this.stickToBottom.set(true);
     } catch {
       this.error.set("Impossible d'envoyer ce message. Réessaie.");
     }
   }
 
-  /** Fait défiler la liste des messages jusqu'au plus récent. */
-  private scrollToBottom(): void {
-    if (!this.isBrowser) return;
-    // Double animation frame : attendre que le signal ait rendu la
-    // nouvelle liste ET que le navigateur ait recalculé la hauteur, sinon
-    // on défile avant que le nouveau message soit mesuré et on reste en haut.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const list = this.messagesList?.nativeElement;
-        if (list) list.scrollTop = list.scrollHeight;
-      });
-    });
+  /**
+   * Défilement manuel de l'utilisateur : remonter lire l'historique
+   * coupe le suivi du dernier message ; redescendre tout en bas le
+   * réactive. (Le défilement fait par afterRenderEffect déclenche aussi
+   * cet événement, mais il remet la même valeur : aucun rebond.)
+   */
+  onMessagesScroll(): void {
+    const list = this.messagesList?.nativeElement;
+    if (!list) return;
+    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 150;
+    this.stickToBottom.set(nearBottom);
   }
 
 }

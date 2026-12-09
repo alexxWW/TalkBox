@@ -6,7 +6,7 @@
       </button>
     </header>
 
-    <div class="messages" #messagesList>
+    <div class="messages" #messagesList (scroll)="onMessagesScroll()">
       <p class="empty" *ngIf="messages().length === 0">
         Aucun message pour l'instant. Sois le premier à écrire !
       </p>
