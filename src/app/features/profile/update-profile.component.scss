@@ -65,11 +65,13 @@
   white-space: nowrap;
 }
 /* Croix de suppression : un simple « x » noir bordé de rouge, comme
-   les lettres du logo T.B — plus de pastille ronde autour. */
+   les lettres du logo T.B — plus de pastille ronde autour. Le « x » est
+   centré sur le coin haut-droit de la jaquette : à cheval entre la
+   jaquette et le menu profil. */
 .remove-favorite {
   position: absolute;
-  top: -8px;
-  right: -8px;
+  top: -14px;
+  right: -14px;
   width: 28px;
   height: 28px;
   padding: 0;
