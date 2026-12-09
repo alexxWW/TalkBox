@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -35,6 +35,9 @@ export class ChatComponent implements OnInit, OnDestroy {
   error = '';
   membersOpen = false;
 
+  /** Liste des messages : on la fait défiler jusqu'en bas quand de nouveaux messages arrivent. */
+  @ViewChild('messagesList') private messagesList?: ElementRef<HTMLDivElement>;
+
   constructor() {
     this.seoService.setSeo({
       title: 'La Grande Salle Cinéma — TalkBox',
@@ -46,7 +49,17 @@ export class ChatComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (!this.isBrowser) return; // SSR : on rend une salle vide, le direct démarre dans le navigateur.
     this.subscriptions.add(
-      this.chatService.messages$.subscribe((messages) => (this.messages = messages)),
+      this.chatService.messages$.subscribe((messages) => {
+        // On mémorise si l'utilisateur était déjà en bas avant l'arrivée
+        // des nouveaux messages : s'il lisait l'historique plus haut, on
+        // ne le fait pas sauter en bas contre son gré.
+        const list = this.messagesList?.nativeElement;
+        const nearBottom =
+          !list || list.scrollHeight - list.scrollTop - list.clientHeight < 150;
+        const firstLoad = this.messages.length === 0;
+        this.messages = messages;
+        if (nearBottom || firstLoad) this.scrollToBottom();
+      }),
     );
     this.subscriptions.add(
       this.chatService.loadError$.subscribe((loadError) => (this.error = loadError)),
@@ -136,9 +149,21 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.newMessage = '';
     try {
       await this.chatService.sendMessage(text);
+      // Après un envoi, on veut voir son message : on descend tout en bas.
+      this.scrollToBottom();
     } catch {
       this.error = "Impossible d'envoyer ce message. Réessaie.";
     }
+  }
+
+  /** Fait défiler la liste des messages jusqu'au plus récent. */
+  private scrollToBottom(): void {
+    if (!this.isBrowser) return;
+    // Laisser Angular rendre la nouvelle liste avant de défiler.
+    requestAnimationFrame(() => {
+      const list = this.messagesList?.nativeElement;
+      if (list) list.scrollTop = list.scrollHeight;
+    });
   }
 
 }
