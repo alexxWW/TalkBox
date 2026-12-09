@@ -21,6 +21,11 @@
   right: 0;
   z-index: 61;
   width: min(320px, calc(100vw - 1.5rem));
+  /* Le menu peut dépasser de l'écran (favoris, avatar, âge…) : il
+     défile en interne, pour que le bouton Déconnexion reste accessible. */
+  max-height: calc(100vh - 5rem);
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
   background: #17171f;
   border: 1px solid #2a2a35;
   border-radius: 0.9rem;
@@ -28,6 +33,15 @@
   padding: 1rem;
   color: #f4f4f5;
 }
+/* Même barre de défilement que pour le tchat : fine et noire. */
+.profile-menu {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a35 transparent;
+}
+.profile-menu::-webkit-scrollbar { width: 8px; }
+.profile-menu::-webkit-scrollbar-track { background: transparent; }
+.profile-menu::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
+.profile-menu::-webkit-scrollbar-thumb:hover { background: #3f3f4d; }
 .profile-head {
   display: flex;
   align-items: center;
