@@ -1,4 +1,4 @@
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, NgZone, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
@@ -21,6 +21,7 @@ import { randomUserColor } from '../user-color';
 export class AuthService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly ngZone = inject(NgZone);
   private readonly userService = inject(UserService);
 
   private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
@@ -32,7 +33,13 @@ export class AuthService {
   init(): void {
     if (!this.isBrowser || this.initialized) return;
     this.initialized = true;
-    onAuthStateChanged(getFirebaseAuth(), (user) => this.currentUserSubject.next(user));
+    // Les rappels Firebase Auth peuvent arriver hors de la zone Angular :
+    // sans NgZone.run, les abonnés (avatar, messages…) recevaient les
+    // données sans que l'écran se mette à jour — il fallait cliquer
+    // pour que l'affichage suive. On force le retour dans la zone.
+    onAuthStateChanged(getFirebaseAuth(), (user) =>
+      this.ngZone.run(() => this.currentUserSubject.next(user)),
+    );
   }
 
   get currentUser(): User | null {

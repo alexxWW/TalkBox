@@ -1,4 +1,4 @@
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, NgZone, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
@@ -24,6 +24,7 @@ const AVATAR_SIZE = 256;
 export class UserService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly ngZone = inject(NgZone);
 
   private readonly usersSubject = new BehaviorSubject<UserProfile[]>([]);
   readonly users$: Observable<UserProfile[]> = this.usersSubject.asObservable();
@@ -177,13 +178,17 @@ export class UserService {
     this.profileUnsubscribe = onSnapshot(
       doc(getFirebaseDb(), 'users', uid),
       (snap) => {
-        if (!snap.exists()) {
-          this.profileSubject.next(null);
-          return;
-        }
-        const profile = { uid: snap.id, ...(snap.data() as UserProfile) };
-        this.profileCache.set(uid, profile);
-        this.profileSubject.next(profile);
+        // Retour dans la zone Angular : sinon l'en-tête reçoit le profil
+        // (et son avatar) sans se réafficher jusqu'au prochain clic.
+        this.ngZone.run(() => {
+          if (!snap.exists()) {
+            this.profileSubject.next(null);
+            return;
+          }
+          const profile = { uid: snap.id, ...(snap.data() as UserProfile) };
+          this.profileCache.set(uid, profile);
+          this.profileSubject.next(profile);
+        });
       },
       () => {
         // Lecture en direct impossible (règles, réseau) : la lecture
@@ -202,9 +207,12 @@ export class UserService {
   watchUsers(): void {
     if (!this.isBrowser || this.usersUnsubscribe) return;
     this.usersUnsubscribe = onSnapshot(collection(getFirebaseDb(), 'users'), (snap) => {
-      const users = snap.docs.map((d) => ({ uid: d.id, ...(d.data() as UserProfile) }));
-      users.sort((a, b) => (a.pseudo || '').localeCompare(b.pseudo || ''));
-      this.usersSubject.next(users);
+      // Retour dans la zone Angular, comme pour watchProfile.
+      this.ngZone.run(() => {
+        const users = snap.docs.map((d) => ({ uid: d.id, ...(d.data() as UserProfile) }));
+        users.sort((a, b) => (a.pseudo || '').localeCompare(b.pseudo || ''));
+        this.usersSubject.next(users);
+      });
     });
   }
 

@@ -6,14 +6,14 @@
 /* --- Layout de base (mobile) ---
    La salle prend toute la hauteur de <main> (100dvh via App) :
    seule la liste des messages défile, le compositeur reste fixé en bas. */
+/* Le chat prend toute la largeur de l'écran, quel que soit l'appareil :
+   plus de colonne centrée à 1280px avec des marges sur desktop. */
 .chat-layout {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  max-width: 1280px;
   width: 100%;
-  margin: 0 auto;
 }
 
 /* Panneau membres : tiroir coulissant sur mobile/tablette, colonne à droite sur desktop. */
@@ -100,7 +100,7 @@
 /* Seule cette zone défile : le compositeur reste toujours visible en bas. */
 .messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .empty { color: #a1a1aa; }
-.message { display: flex; gap: 0.5rem; max-width: 760px; }
+.message { display: flex; gap: 0.5rem; }
 /* Message optimiste, en attente de confirmation serveur : légèrement estompé. */
 .message.pending { opacity: 0.65; }
 .message img, .message .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }

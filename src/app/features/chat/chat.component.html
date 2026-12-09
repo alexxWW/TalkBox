@@ -30,6 +30,7 @@
       </article>
     </div>
 
+    <p class="error" *ngIf="error" role="alert">{{ error }}</p>
     <form class="composer" (ngSubmit)="send()">
       <input
         type="text"
@@ -41,7 +42,6 @@
       />
       <button type="submit">Envoyer</button>
     </form>
-    <p class="error" *ngIf="error" role="alert">{{ error }}</p>
   </section>
 
   <aside class="members-panel" [class.open]="membersOpen" aria-label="Utilisateurs connectés">

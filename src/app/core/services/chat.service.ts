@@ -1,4 +1,4 @@
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, NgZone, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
@@ -12,7 +12,6 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  where,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
 import { Channel, ChatMessage } from '../models';
@@ -42,11 +41,16 @@ export const MESSAGE_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;
 export class ChatService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly ngZone = inject(NgZone);
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
 
   private readonly messagesSubject = new BehaviorSubject<ChatMessage[]>([]);
   readonly messages$: Observable<ChatMessage[]> = this.messagesSubject.asObservable();
+
+  /** Erreur de chargement des messages (règles, index, réseau) : ne jamais échouer en silence. */
+  private readonly loadErrorSubject = new BehaviorSubject<string>('');
+  readonly loadError$: Observable<string> = this.loadErrorSubject.asObservable();
 
   private readonly channelSubject = new BehaviorSubject<string>(DEFAULT_CHANNEL);
   readonly channel$: Observable<string> = this.channelSubject.asObservable();
@@ -80,29 +84,60 @@ export class ChatService {
    * Un seul listener actif à la fois : `subscribe()` désabonne l'ancien
    * avant d'en créer un nouveau, et onSnapshot est un flux persistant
    * (streaming Firestore, proche d'un WebSocket) — aucun polling.
+   *
+   * Deux pièges corrigés ici :
+   * - La lecture Firestore exige d'être connecté : si `subscribe()` est
+   *   appelé avant que la session soit restaurée, la requête est refusée
+   *   et le listener meurt sans jamais réessayer — le salon restait vide.
+   *   On ne s'abonne donc que si un utilisateur est connecté, et
+   *   ChatComponent (ré)appelle `subscribe()` à chaque connexion.
+   * - Les messages envoyés avant l'arrivée du champ `channel` n'en ont
+   *   pas : un filtre `where('channel', '==', ...)` les excluait tous.
+   *   On lit donc les messages triés par date et on filtre le salon
+   *   côté client, en traitant un `channel` absent comme « general ».
    */
   subscribe(): void {
-    if (!this.isBrowser) return;
+    if (!this.isBrowser || !this.authService.currentUser) return;
     this.messagesUnsubscribe?.();
     const channelId = this.channelSubject.value;
     const q = query(
       collection(getFirebaseDb(), 'messages'),
-      where('channel', '==', channelId),
       orderBy('createdAt', 'asc'),
       limit(200),
     );
-    this.messagesUnsubscribe = onSnapshot(q, (snap) => {
-      const server = snap.docs.map((d) => ({ id: d.id, ...(d.data() as ChatMessage) }));
-      // Rétention de 2 mois : les messages de plus de 60 jours sont
-      // effacés de Firestore et ne s'affichent plus.
-      const cutoff = Date.now() - MESSAGE_RETENTION_MS;
-      const fresh = server.filter((m) => {
-        const at = m.createdAt?.toDate?.().getTime() ?? 0;
-        return at === 0 || at >= cutoff;
-      });
-      this.cleanupOldMessages(server, cutoff);
-      this.messagesSubject.next([...fresh, ...this.unconfirmedPending(fresh, channelId)]);
-    });
+    this.messagesUnsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        // Retour dans la zone Angular : sinon les messages arrivaient
+        // sans que la liste se réaffiche jusqu'au prochain clic.
+        this.ngZone.run(() => {
+          const server = snap.docs.map((d) => {
+            const data = d.data() as ChatMessage;
+            // Message ancien sans salon : il appartient à la salle unique.
+            return { id: d.id, ...data, channel: data.channel ?? DEFAULT_CHANNEL };
+          });
+          const channelMessages = server.filter((m) => m.channel === channelId);
+          // Rétention de 2 mois : les messages de plus de 60 jours sont
+          // effacés de Firestore et ne s'affichent plus.
+          const cutoff = Date.now() - MESSAGE_RETENTION_MS;
+          const fresh = channelMessages.filter((m) => {
+            const at = m.createdAt?.toDate?.().getTime() ?? 0;
+            return at === 0 || at >= cutoff;
+          });
+          this.cleanupOldMessages(server, cutoff);
+          this.loadErrorSubject.next('');
+          this.messagesSubject.next([...fresh, ...this.unconfirmedPending(fresh, channelId)]);
+        });
+      },
+      (err) => {
+        this.ngZone.run(() =>
+          this.loadErrorSubject.next(
+            "Impossible de charger les messages. Réessaie en rechargeant la page.",
+          ),
+        );
+        console.error('TalkBox: chargement des messages impossible', err);
+      },
+    );
   }
 
   /** Efface de Firestore les messages de plus de 60 jours (une fois chacun). */

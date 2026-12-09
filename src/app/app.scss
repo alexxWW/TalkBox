@@ -8,8 +8,12 @@
 :host {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  /* Ordre important : le 100vh (barres d'outils comprises, trop grand sur
+     iOS) ne doit pas écraser le 100dvh (hauteur visible réelle). Avant,
+     c'était l'inverse : sur iPhone, l'app dépassait de l'écran et le
+     compositeur finissait sous la barre du navigateur, hors de vue. */
   height: 100vh;
+  height: 100dvh;
   min-height: 0;
 }
 

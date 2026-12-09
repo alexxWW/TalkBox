@@ -49,11 +49,15 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.chatService.messages$.subscribe((messages) => (this.messages = messages)),
     );
     this.subscriptions.add(
+      this.chatService.loadError$.subscribe((loadError) => (this.error = loadError)),
+    );
+    this.subscriptions.add(
       this.userService.users$.subscribe((users) => (this.members = users)),
     );
     this.subscriptions.add(
       this.authService.currentUser$.subscribe(async (user) => {
         if (!user) {
+          this.chatService.unsubscribe();
           await this.router.navigate(['/auth']);
           return;
         }
@@ -61,9 +65,12 @@ export class ChatComponent implements OnInit, OnDestroy {
         // Ancien profil sans couleur : on lui en attribue une et on l'enregistre.
         this.currentUserProfile = profile ? await this.userService.ensureColor(user.uid, profile) : null;
         this.userService.startHeartbeat(user.uid);
+        // On ne s'abonne aux messages qu'une fois connecté : avant la
+        // restauration de la session, Firestore refuse la lecture et le
+        // listener mourrait sans réessayer — le salon restait vide.
+        this.chatService.subscribe();
       }),
     );
-    this.chatService.subscribe();
     this.userService.watchUsers();
   }
 
