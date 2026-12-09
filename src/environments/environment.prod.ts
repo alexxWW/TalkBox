@@ -1,9 +1,7 @@
 // Configuration de production (même projet Firebase « chat-geant »).
 export const environment = {
   production: true,
-  // Clé API TMDB (v3) : jaquettes des films/séries cités avec #.
-  // Vide = recherche désactivée. Voir environment.ts pour le détail.
-  tmdbApiKey: '',
+  // Clé API TMDB : lue dans Firestore (`config/tmdb`), pas dans le code.
   firebase: {
     apiKey: 'AIzaSyD0aXYnS_y5Jr9LnIWmyYC0nVw4NKwsHSM',
     authDomain: 'chat-geant.firebaseapp.com',

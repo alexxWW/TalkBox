@@ -4,13 +4,9 @@
 // sont gérés par Firebase Authentication, jamais stockés dans Firestore.
 export const environment = {
   production: false,
-  // Clé API TMDB (v3) : elle sert à chercher les jaquettes des films et
-  // séries cités avec # dans les messages. Comme la clé Firebase
-  // ci-dessus, c'est une clé cliente, visible dans le code livré au
-  // navigateur. Vide = recherche TMDB désactivée, les #tags restent
-  // du simple texte. Clé gratuite à créer sur themoviedb.org
-  // (compte → Réglages → API).
-  tmdbApiKey: '',
+  // La clé API TMDB (v3) n'est pas ici : elle est lue dans le document
+  // Firestore `config/tmdb` (champ `apiKey`), pour ne pas la stocker
+  // dans le code ni sur GitHub.
   firebase: {
     apiKey: 'AIzaSyD0aXYnS_y5Jr9LnIWmyYC0nVw4NKwsHSM',
     authDomain: 'chat-geant.firebaseapp.com',

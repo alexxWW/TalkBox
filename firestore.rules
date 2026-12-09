@@ -9,6 +9,13 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Configuration de l'app (ex. clé API TMDB dans `config/tmdb`) :
+    // lecture si connecté, aucune écriture côté client.
+    match /config/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     // Messages du chat : lecture si connecté, création uniquement avec
     // son propre identifiant comme auteur, dans un salon autorisé.
     // Aucune modification. Suppression uniquement pour les messages de

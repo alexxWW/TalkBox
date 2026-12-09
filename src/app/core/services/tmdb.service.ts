@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { doc, getDoc } from 'firebase/firestore';
+import { getFirebaseDb } from '../firebase';
 import { TmdbAttachment } from '../models';
 
 const TMDB_API = 'https://api.themoviedb.org/3';
@@ -18,14 +19,34 @@ const MAX_TAGS_PER_MESSAGE = 3;
  * jaquette est ensuite stockée dans le message Firestore, donc tous les
  * utilisateurs la voient sans refaire la recherche.
  *
- * Sans clé API TMDB (environment.tmdbApiKey vide), la recherche est
+ * La clé API TMDB (v3) n'est PAS dans le code : elle est lue dans le
+ * document Firestore `config/tmdb` (champ `apiKey`), lisible uniquement
+ * par les utilisateurs connectés, et mise en cache après la première
+ * lecture. Sans clé (document absent ou vide), la recherche est
  * désactivée et les #tags restent du simple texte — l'envoi n'est jamais
- * bloqué par TMDB.
+ * bloqué par TMDB. La clé reste visible dans le trafic réseau du
+ * navigateur quand l'app appelle TMDB directement : c'est inévitable
+ * sans proxy serveur, mais elle n'est ni dans le code ni sur GitHub.
  */
 @Injectable({ providedIn: 'root' })
 export class TmdbService {
   /** #Mot : un # suivi d'un mot (lettres, chiffres, tirets), sans espace. */
   private static readonly HASHTAG_RE = /#([A-Za-zÀ-ÿ][A-Za-z0-9À-ÿ_-]*)/g;
+
+  /** Clé API lue une seule fois dans Firestore, puis mise en cache. */
+  private keyPromise: Promise<string | null> | null = null;
+
+  private getApiKey(): Promise<string | null> {
+    if (!this.keyPromise) {
+      this.keyPromise = getDoc(doc(getFirebaseDb(), 'config', 'tmdb'))
+        .then((snap) => {
+          const key = snap.data()?.['apiKey'];
+          return typeof key === 'string' && key.length > 0 ? key : null;
+        })
+        .catch(() => null);
+    }
+    return this.keyPromise;
+  }
 
   extractHashtags(text: string): string[] {
     const tags = [...text.matchAll(TmdbService.HASHTAG_RE)].map((m) => m[1]);
@@ -34,7 +55,7 @@ export class TmdbService {
 
   /** Premier film ou série correspondant à la recherche, avec une jaquette. */
   async searchFirst(query: string): Promise<TmdbAttachment | null> {
-    const key = environment.tmdbApiKey;
+    const key = await this.getApiKey();
     if (!key || !query) return null;
     const url =
       `${TMDB_API}/search/multi?api_key=${encodeURIComponent(key)}` +
