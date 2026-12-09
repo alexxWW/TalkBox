@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, PLATFORM_ID, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, PLATFORM_ID, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UserProfile } from '../../core/models';
 import { UserService } from '../../core/services/user.service';
@@ -32,11 +32,13 @@ export class UpdateProfileComponent implements OnInit, OnChanges {
   /** Âge saisi ('' = non renseigné). */
   ageDraft: number | '' | null = '';
   private lastUid: string | undefined;
-  ageError = '';
-  profileMessage = '';
-  profileSaving = false;
+  // Signaux : ces états sont posés dans des promesses asynchrones ; avec
+  // des champs classiques, ils ne s'affichaient qu'au prochain clic.
+  ageError = signal('');
+  profileMessage = signal('');
+  profileSaving = signal(false);
   /** Nouvelle photo d'avatar en attente d'enregistrement (data URL). */
-  avatarPending = '';
+  avatarPending = signal('');
 
   ngOnInit(): void {
     this.resetDraft();
@@ -55,9 +57,9 @@ export class UpdateProfileComponent implements OnInit, OnChanges {
     if (!this.profile) return;
     this.lastUid = this.profile.uid;
     this.ageDraft = this.profile.age ?? '';
-    this.avatarPending = '';
-    this.ageError = '';
-    this.profileMessage = '';
+    this.avatarPending.set('');
+    this.ageError.set('');
+    this.profileMessage.set('');
   }
 
   async onAvatarPicked(event: Event): Promise<void> {
@@ -66,47 +68,48 @@ export class UpdateProfileComponent implements OnInit, OnChanges {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      this.avatarPending = await this.userService.compressAvatar(file);
-      this.profileMessage = '';
+      this.avatarPending.set(await this.userService.compressAvatar(file));
+      this.profileMessage.set('');
     } catch {
-      this.ageError = "Impossible de lire cette image.";
+      this.ageError.set("Impossible de lire cette image.");
     }
   }
 
   async saveProfile(): Promise<void> {
     if (!this.profile?.uid) return;
-    this.ageError = '';
-    this.profileMessage = '';
+    this.ageError.set('');
+    this.profileMessage.set('');
     // Âge : vide = non renseigné, sinon entier entre 13 et 120 ans.
     let age: number | null = null;
     if (this.ageDraft !== '' && this.ageDraft !== null) {
       const n = Number(this.ageDraft);
       if (!UserService.isValidAge(n)) {
-        this.ageError = "L'âge doit être un nombre entier entre 13 et 120 ans.";
+        this.ageError.set("L'âge doit être un nombre entier entre 13 et 120 ans.");
         return;
       }
       age = n;
     }
-    this.profileSaving = true;
+    const pendingAvatar = this.avatarPending();
+    this.profileSaving.set(true);
     try {
       // L'ancien avatar est écrasé par le nouveau (voir UserService.updateAvatar).
       await this.userService.updateProfile(this.profile.uid, {
         age,
-        ...(this.avatarPending ? { avatar: this.avatarPending } : {}),
+        ...(pendingAvatar ? { avatar: pendingAvatar } : {}),
       });
       const updated: UserProfile = {
         ...this.profile,
         age,
-        ...(this.avatarPending ? { avatar: this.avatarPending } : {}),
+        ...(pendingAvatar ? { avatar: pendingAvatar } : {}),
       };
       this.profile = updated;
-      this.avatarPending = '';
-      this.profileMessage = 'Profil enregistré.';
+      this.avatarPending.set('');
+      this.profileMessage.set('Profil enregistré.');
       this.saved.emit(updated);
     } catch {
-      this.ageError = "Impossible d'enregistrer ton profil. Réessaie.";
+      this.ageError.set("Impossible d'enregistrer ton profil. Réessaie.");
     } finally {
-      this.profileSaving = false;
+      this.profileSaving.set(false);
     }
   }
 }

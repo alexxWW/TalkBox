@@ -33,10 +33,10 @@
       />
     </label>
 
-    <button class="primary" type="submit" [disabled]="loading">
-      {{ loading ? 'Chargement…' : mode === 'signup' ? "Créer mon compte et entrer" : 'Se connecter et entrer' }}
+    <button class="primary" type="submit" [disabled]="loading()">
+      {{ loading() ? 'Chargement…' : mode === 'signup' ? "Créer mon compte et entrer" : 'Se connecter et entrer' }}
     </button>
   </form>
 
-  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
 </section>

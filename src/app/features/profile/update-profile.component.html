@@ -15,9 +15,9 @@
 <div class="profile-field">
   <span class="field-label">Changer ma photo</span>
   <img
-    *ngIf="avatarPending"
+    *ngIf="avatarPending()"
     class="avatar-preview"
-    [src]="avatarPending"
+    [src]="avatarPending()"
     alt="Aperçu du nouvel avatar"
   />
   <label class="file-btn">
@@ -30,14 +30,14 @@
   </p>
 </div>
 
-<p class="error" *ngIf="ageError" role="alert">{{ ageError }}</p>
-<p class="success" *ngIf="profileMessage" role="status">{{ profileMessage }}</p>
+<p class="error" *ngIf="ageError()" role="alert">{{ ageError() }}</p>
+<p class="success" *ngIf="profileMessage()" role="status">{{ profileMessage() }}</p>
 
 <button
   type="button"
   class="save-profile"
   (click)="saveProfile()"
-  [disabled]="profileSaving"
+  [disabled]="profileSaving()"
 >
-  {{ profileSaving ? 'Enregistrement…' : 'Enregistrer' }}
+  {{ profileSaving() ? 'Enregistrement…' : 'Enregistrer' }}
 </button>

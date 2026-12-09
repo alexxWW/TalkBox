@@ -7,10 +7,10 @@
     </header>
 
     <div class="messages" #messagesList>
-      <p class="empty" *ngIf="messages.length === 0">
+      <p class="empty" *ngIf="messages().length === 0">
         Aucun message pour l'instant. Sois le premier à écrire !
       </p>
-      <article class="message" *ngFor="let message of messages" [class.pending]="message.pending">
+      <article class="message" *ngFor="let message of messages()" [class.pending]="message.pending">
         <img *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
         <ng-template #msgInitials>
           <span
@@ -30,7 +30,7 @@
       </article>
     </div>
 
-    <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+    <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
     <form class="composer" (ngSubmit)="send()">
       <input
         type="text"
@@ -52,7 +52,7 @@
       </button>
     </div>
     <ul class="members">
-      <li *ngFor="let member of members" class="member">
+      <li *ngFor="let member of members()" class="member">
         <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
         <ng-template #memberInitials>
           <span

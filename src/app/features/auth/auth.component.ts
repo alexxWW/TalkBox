@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -21,8 +21,11 @@ export class AuthComponent {
   pseudo = '';
   email = '';
   password = '';
-  error = '';
-  loading = false;
+  // Signaux : le message d'erreur et l'état de chargement sont posés dans
+  // des promesses asynchrones (Firebase Auth) ; avec un champ classique,
+  // ils ne s'affichaient qu'au prochain clic, avec un long délai apparent.
+  error = signal('');
+  loading = signal(false);
 
   constructor() {
     this.seoService.setSeo({
@@ -34,20 +37,20 @@ export class AuthComponent {
 
   setMode(mode: 'signup' | 'login'): void {
     this.mode = mode;
-    this.error = '';
+    this.error.set('');
   }
 
   async submit(): Promise<void> {
-    this.error = '';
+    this.error.set('');
     if (!this.email.trim() || this.password.length < 6) {
-      this.error = 'Renseigne ton e-mail et un mot de passe de 6 caractères minimum.';
+      this.error.set('Renseigne ton e-mail et un mot de passe de 6 caractères minimum.');
       return;
     }
     if (this.mode === 'signup' && !this.pseudo.trim()) {
-      this.error = 'Choisis un pseudo.';
+      this.error.set('Choisis un pseudo.');
       return;
     }
-    this.loading = true;
+    this.loading.set(true);
     try {
       if (this.mode === 'signup') {
         // Pas d'avatar à l'inscription : il s'ajoute ensuite, dans le menu profil.
@@ -59,7 +62,7 @@ export class AuthComponent {
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
       const message = (e as Error).message ?? '';
-      this.error =
+      this.error.set(
         code === 'auth/email-already-in-use' ||
         code === 'auth/email-already-exists' ||
         /already in use/i.test(message)
@@ -68,9 +71,10 @@ export class AuthComponent {
             ? 'E-mail ou mot de passe incorrect.'
             : code === 'auth/weak-password'
               ? 'Mot de passe trop faible (6 caractères minimum).'
-              : 'Impossible de te connecter. Vérifie tes informations et réessaie.';
+              : 'Impossible de te connecter. Vérifie tes informations et réessaie.',
+      );
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 }

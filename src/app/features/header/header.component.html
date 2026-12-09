@@ -13,9 +13,9 @@
       [attr.aria-expanded]="profileMenuOpen"
     >
       <img
-        *ngIf="currentUserProfile?.avatar; else guestAvatar"
+        *ngIf="currentUserProfile()?.avatar; else guestAvatar"
         class="avatar-img"
-        [src]="currentUserProfile?.avatar"
+        [src]="currentUserProfile()?.avatar"
         alt=""
       />
       <ng-template #guestAvatar>
@@ -30,8 +30,8 @@
     </button>
 
     <app-profile
-      *ngIf="profileMenuOpen && currentUserProfile"
-      [profile]="currentUserProfile"
+      *ngIf="profileMenuOpen && currentUserProfile() as profile"
+      [profile]="profile"
       (close)="closeProfileMenu()"
       (profileUpdated)="onProfileUpdated($event)"
       (logoutRequest)="logout()"

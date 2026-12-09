@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -28,11 +28,15 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   // Une seule salle pour le moment : les salons ont été retirés.
   // ChatService reste sur son salon par défaut (« general »).
-  messages: ChatMessage[] = [];
-  members: UserProfile[] = [];
+  // Signaux : l'historique et les erreurs doivent s'afficher dès qu'ils
+  // arrivent, même si la mise à jour vient d'un rappel asynchrone hors
+  // détection de changement — un champ classique restait invisible
+  // jusqu'au prochain clic ou à la prochaine frappe.
+  messages = signal<ChatMessage[]>([]);
+  members = signal<UserProfile[]>([]);
   currentUserProfile: UserProfile | null = null;
   newMessage = '';
-  error = '';
+  error = signal('');
   membersOpen = false;
 
   /** Liste des messages : on la fait défiler jusqu'en bas quand de nouveaux messages arrivent. */
@@ -56,16 +60,16 @@ export class ChatComponent implements OnInit, OnDestroy {
         const list = this.messagesList?.nativeElement;
         const nearBottom =
           !list || list.scrollHeight - list.scrollTop - list.clientHeight < 150;
-        const firstLoad = this.messages.length === 0;
-        this.messages = messages;
+        const firstLoad = this.messages().length === 0;
+        this.messages.set(messages);
         if (nearBottom || firstLoad) this.scrollToBottom();
       }),
     );
     this.subscriptions.add(
-      this.chatService.loadError$.subscribe((loadError) => (this.error = loadError)),
+      this.chatService.loadError$.subscribe((loadError) => this.error.set(loadError)),
     );
     this.subscriptions.add(
-      this.userService.users$.subscribe((users) => (this.members = users)),
+      this.userService.users$.subscribe((users) => this.members.set(users)),
     );
     this.subscriptions.add(
       this.authService.currentUser$.subscribe(async (user) => {
@@ -96,7 +100,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   get onlineCount(): number {
     const now = Date.now();
-    return this.members.filter((m) => {
+    return this.members().filter((m) => {
       const last = m.lastSeen?.toDate?.().getTime() ?? 0;
       return now - last < 120_000;
     }).length;
@@ -152,7 +156,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       // Après un envoi, on veut voir son message : on descend tout en bas.
       this.scrollToBottom();
     } catch {
-      this.error = "Impossible d'envoyer ce message. Réessaie.";
+      this.error.set("Impossible d'envoyer ce message. Réessaie.");
     }
   }
 

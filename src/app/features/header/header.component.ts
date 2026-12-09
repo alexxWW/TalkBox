@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { User } from 'firebase/auth';
@@ -27,7 +27,13 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private readonly subscriptions = new Subscription();
 
   currentUser: User | null = null;
-  currentUserProfile: UserProfile | null = null;
+  /**
+   * Profil affiché (dont l'avatar) : un signal, pas un champ classique.
+   * Un signal réaffiche l'en-tête dès qu'il change, même si la mise à jour
+   * arrive hors détection de changement (rappel Firebase asynchrone) —
+   * c'est ce qui manquait : l'avatar restait blanc jusqu'au prochain clic.
+   */
+  currentUserProfile = signal<UserProfile | null>(null);
 
   /** Menu profil ouvert ou fermé. */
   profileMenuOpen = false;
@@ -38,7 +44,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.authService.currentUser$.subscribe((user) => {
         this.currentUser = user;
         if (!user) {
-          this.currentUserProfile = null;
+          this.currentUserProfile.set(null);
           this.profileMenuOpen = false;
           this.userService.stopWatchingProfile();
           return;
@@ -56,14 +62,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
     // toute seule — et aussi après un changement d'avatar.
     this.subscriptions.add(
       this.userService.profile$.subscribe((profile) => {
-        if (profile) this.currentUserProfile = profile;
+        if (profile) this.currentUserProfile.set(profile);
       }),
     );
     this.subscriptions.add(
       this.userService.users$.subscribe((users) => {
         if (!this.currentUser) return;
         const mine = users.find((u) => u.uid === this.currentUser?.uid);
-        if (mine) this.currentUserProfile = mine;
+        if (mine) this.currentUserProfile.set(mine);
       }),
     );
   }
@@ -76,10 +82,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private async loadProfile(uid: string): Promise<void> {
     const profile = await this.userService.getProfile(uid);
     // Ne pas écraser un profil déjà reçu en direct par une lecture plus ancienne.
-    if (this.currentUserProfile?.uid === uid && this.currentUserProfile.avatar) return;
-    this.currentUserProfile = profile
-      ? await this.userService.ensureColor(uid, profile)
-      : null;
+    const current = this.currentUserProfile();
+    if (current?.uid === uid && current.avatar) return;
+    this.currentUserProfile.set(
+      profile ? await this.userService.ensureColor(uid, profile) : null,
+    );
   }
 
   toggleProfileMenu(): void {
@@ -101,7 +108,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   onProfileUpdated(profile: UserProfile): void {
-    this.currentUserProfile = profile;
+    this.currentUserProfile.set(profile);
   }
 
   async logout(): Promise<void> {
