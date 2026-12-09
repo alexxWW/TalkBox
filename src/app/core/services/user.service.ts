@@ -37,6 +37,8 @@ export class UserService {
 
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pagehideHandler: (() => void) | null = null;
+  private visibilityHandler: (() => void) | null = null;
+  private pageshowHandler: ((event: PageTransitionEvent) => void) | null = null;
   private usersUnsubscribe: (() => void) | null = null;
 
   /**
@@ -161,34 +163,76 @@ export class UserService {
     if (!this.isBrowser) return;
     this.stopHeartbeat();
     void this.touchLastSeen(uid);
-    this.heartbeatTimer = setInterval(() => void this.touchLastSeen(uid), 30_000);
-    // Fermeture de la fenêtre / de l'app : l'utilisateur est déconnecté
-    // du salon immédiatement (il sort de « Connectés » sans attendre
-    // l'expiration du battement). Sa session Firebase, elle, est
-    // conservée : à son retour, tant qu'elle n'a pas expiré, il est
-    // reconnecté automatiquement, sans ressaisir ses identifiants.
+    this.startHeartbeatInterval(uid);
+    // Fermeture de la fenêtre : l'utilisateur est déconnecté du salon
+    // immédiatement (il sort de « Connectés » sans attendre l'expiration
+    // du battement). Sa session Firebase, elle, est conservée : à son
+    // retour, tant qu'elle n'a pas expiré, il est reconnecté
+    // automatiquement, sans ressaisir ses identifiants.
     this.pagehideHandler = () => {
       this.stopHeartbeat();
       void this.markOffline(uid);
     };
     window.addEventListener('pagehide', this.pagehideHandler);
+    // Quitter l'app (autre onglet, autre appli) : la page est encore
+    // vivante mais cachée, donc l'écriture « hors ligne » a le temps
+    // d'aboutir — bien plus fiable que `pagehide`, où la page est déjà
+    // en train de mourir et l'écriture asynchrone n'aboutit souvent
+    // pas (c'est pour ça qu'un utilisateur fermé restait affiché en
+    // ligne jusqu'à l'expiration du battement). Au retour, on se
+    // signale en ligne et le battement reprend, sans reconnexion.
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        this.stopHeartbeatInterval();
+        void this.markOffline(uid);
+      } else {
+        void this.touchLastSeen(uid);
+        this.startHeartbeatInterval(uid);
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    // Retour depuis le cache arrière (bfcache) : on se signale en ligne.
+    this.pageshowHandler = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void this.touchLastSeen(uid);
+        this.startHeartbeatInterval(uid);
+      }
+    };
+    window.addEventListener('pageshow', this.pageshowHandler);
   }
 
-  stopHeartbeat(): void {
+  private startHeartbeatInterval(uid: string): void {
+    this.stopHeartbeatInterval();
+    this.heartbeatTimer = setInterval(() => void this.touchLastSeen(uid), 30_000);
+  }
+
+  private stopHeartbeatInterval(): void {
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
+  }
+
+  stopHeartbeat(): void {
+    this.stopHeartbeatInterval();
     if (this.pagehideHandler) {
       window.removeEventListener('pagehide', this.pagehideHandler);
       this.pagehideHandler = null;
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
+    if (this.pageshowHandler) {
+      window.removeEventListener('pageshow', this.pageshowHandler);
+      this.pageshowHandler = null;
     }
   }
 
   /**
    * Marque l'utilisateur hors ligne immédiatement (`lastSeen` très
-   * ancien). Au mieux : si l'écriture n'aboutit pas (page déjà tuée),
-   * l'expiration du battement (2 min) prend le relais.
+   * ancien). En dernier recours, si l'écriture n'aboutit pas (page déjà
+   * tuée), l'expiration du battement (2 min) prend le relais.
    */
   async markOffline(uid: string): Promise<void> {
     try {
