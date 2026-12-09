@@ -9,6 +9,18 @@ const POSTER_BASE = 'https://image.tmdb.org/t/p/w200';
 const TMDB_TIMEOUT_MS = 2500;
 /** Nombre max de #tags résolus par message. */
 const MAX_TAGS_PER_MESSAGE = 3;
+/** Suggestions affichées dans la liste déroulante des #tags. */
+const MAX_SUGGESTIONS = 6;
+/** Longueur minimale de la frappe avant de proposer des suggestions. */
+const MIN_SUGGESTION_QUERY = 2;
+
+/** Normalise pour la comparaison : minuscules, sans accents. */
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
 
 /**
  * Recherche de films / séries sur TMDB (The Movie Database).
@@ -18,6 +30,11 @@ const MAX_TAGS_PER_MESSAGE = 3;
  * de la série). La résolution a lieu à l'envoi, une seule fois : la
  * jaquette est ensuite stockée dans le message Firestore, donc tous les
  * utilisateurs la voient sans refaire la recherche.
+ *
+ * Pendant la frappe, searchSuggestions propose une liste déroulante de
+ * films / séries dont le titre commence par ce qui est tapé après le
+ * « # » ; le choix est mémorisé et sa jaquette exacte est jointe à
+ * l'envoi, sans nouvelle recherche.
  *
  * La clé API TMDB (v3) n'est PAS dans le code : elle est lue dans le
  * document Firestore `config/tmdb` (champ `apiKey`), lisible uniquement
@@ -53,46 +70,96 @@ export class TmdbService {
     return [...new Set(tags)].slice(0, MAX_TAGS_PER_MESSAGE);
   }
 
-  /** Premier film ou série correspondant à la recherche, avec une jaquette. */
-  async searchFirst(query: string): Promise<TmdbAttachment | null> {
+  /** Titre → texte de #tag : sans espaces ni caractères hors hashtag. */
+  toTag(title: string): string {
+    return title.replace(/[^A-Za-z0-9À-ÿ_-]/g, '');
+  }
+
+  /** Recherche films / séries sur TMDB (les plus pertinents d'abord). */
+  async search(query: string, limit = 8): Promise<TmdbAttachment[]> {
     const key = await this.getApiKey();
-    if (!key || !query) return null;
+    if (!key || !query) return [];
     const url =
       `${TMDB_API}/search/multi?api_key=${encodeURIComponent(key)}` +
       `&language=fr-FR&query=${encodeURIComponent(query)}&page=1&include_adult=false`;
-    const fetchPromise: Promise<TmdbAttachment | null> = fetch(url)
+    const fetchPromise: Promise<TmdbAttachment[]> = fetch(url)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         const results = (data?.results ?? []).filter(
           (r: { media_type?: string; poster_path?: string | null }) =>
             (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path,
         );
-        const first = results[0] as
-          | { media_type: 'movie' | 'tv'; id: number; title?: string; name?: string; poster_path: string }
-          | undefined;
-        if (!first) return null;
-        const title = first.media_type === 'movie' ? first.title : first.name;
-        return {
-          tag: query,
-          mediaType: first.media_type,
-          tmdbId: first.id,
-          title: title || query,
-          posterUrl: `${POSTER_BASE}${first.poster_path}`,
-          url: `https://www.themoviedb.org/${first.media_type}/${first.id}`,
-        };
+        return results.slice(0, limit).map(
+          (r: {
+            media_type: 'movie' | 'tv';
+            id: number;
+            title?: string;
+            name?: string;
+            poster_path: string;
+            release_date?: string;
+            first_air_date?: string;
+          }) => {
+            const title = r.media_type === 'movie' ? r.title : r.name;
+            const date = r.media_type === 'movie' ? r.release_date : r.first_air_date;
+            return {
+              tag: query,
+              mediaType: r.media_type,
+              tmdbId: r.id,
+              title: title || query,
+              posterUrl: `${POSTER_BASE}${r.poster_path}`,
+              url: `https://www.themoviedb.org/${r.media_type}/${r.id}`,
+              ...(date ? { year: String(date).slice(0, 4) } : {}),
+            };
+          },
+        );
       })
-      .catch(() => null);
-    const timeout = new Promise<null>((resolve) =>
-      setTimeout(() => resolve(null), TMDB_TIMEOUT_MS),
+      .catch(() => []);
+    const timeout = new Promise<TmdbAttachment[]>((resolve) =>
+      setTimeout(() => resolve([]), TMDB_TIMEOUT_MS),
     );
     return Promise.race([fetchPromise, timeout]);
   }
 
-  /** Résout tous les #tags d'un message (jaquettes trouvées uniquement). */
-  async resolveHashtags(text: string): Promise<TmdbAttachment[]> {
+  /** Premier film ou série correspondant à la recherche, avec une jaquette. */
+  async searchFirst(query: string): Promise<TmdbAttachment | null> {
+    const [first] = await this.search(query, 1);
+    return first ?? null;
+  }
+
+  /**
+   * Suggestions pour la liste déroulante des #tags : films / séries dont
+   * le titre — ou un mot du titre — commence par la frappe (insensible à
+   * la casse et aux accents). Ex. #he → Heat ; #sei → Le Seigneur des
+   * anneaux (mot « Seigneur »). Seuls les titres convertibles en #tag
+   * (commençant par une lettre) sont proposés.
+   */
+  async searchSuggestions(query: string): Promise<TmdbAttachment[]> {
+    if (query.length < MIN_SUGGESTION_QUERY) return [];
+    const results = await this.search(query, 8);
+    const q = normalize(query);
+    return results
+      .filter((a) => {
+        const words = normalize(a.title)
+          .split(/[^a-z0-9]+/)
+          .filter(Boolean);
+        return words.some((w) => w.startsWith(q));
+      })
+      .filter((a) => /^[A-Za-zÀ-ÿ]/.test(this.toTag(a.title)))
+      .slice(0, MAX_SUGGESTIONS);
+  }
+
+  /**
+   * Résout tous les #tags d'un message (jaquettes trouvées uniquement).
+   * Un #tag choisi dans la liste déroulante (`chosen`) garde sa jaquette
+   * exacte, sans nouvelle recherche TMDB pour celui-là.
+   */
+  async resolveHashtags(text: string, chosen: TmdbAttachment[] = []): Promise<TmdbAttachment[]> {
     const tags = this.extractHashtags(text);
     if (tags.length === 0) return [];
-    const found = await Promise.all(tags.map((tag) => this.searchFirst(tag)));
+    const chosenByTag = new Map(chosen.map((a) => [a.tag.toLowerCase(), a]));
+    const found = await Promise.all(
+      tags.map((tag) => chosenByTag.get(tag.toLowerCase()) ?? this.searchFirst(tag)),
+    );
     return found.filter((a): a is TmdbAttachment => a !== null);
   }
 }

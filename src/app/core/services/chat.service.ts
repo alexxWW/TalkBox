@@ -14,7 +14,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
-import { Channel, ChatMessage } from '../models';
+import { Channel, ChatMessage, TmdbAttachment } from '../models';
 import { displayColor } from '../user-color';
 import { AuthService } from './auth.service';
 import { TmdbService } from './tmdb.service';
@@ -195,7 +195,7 @@ export class ChatService {
    * Le profil est lu depuis le cache mémoire (UserService) : plus de lecture
    * Firestore avant chaque envoi — c'était une cause concrète du délai.
    */
-  async sendMessage(text: string): Promise<void> {
+  async sendMessage(text: string, chosenTmdb: TmdbAttachment[] = []): Promise<void> {
     const user = this.authService.currentUser;
     const cleanText = text.trim();
     if (!user || !cleanText) return;
@@ -205,8 +205,10 @@ export class ChatService {
     // Jaquettes TMDB : résolues avant l'envoi (avec un délai max, puis
     // le message part sans jaquette), pour qu'elles soient dans le
     // message optimiste comme dans le document Firestore — les règles
-    // interdisent de modifier un message après sa création.
-    const tmdb = await this.tmdbService.resolveHashtags(cleanText.slice(0, 1000));
+    // interdisent de modifier un message après sa création. Les #tags
+    // choisis dans la liste déroulante gardent leur jaquette exacte
+    // (`chosenTmdb`), sans nouvelle recherche.
+    const tmdb = await this.tmdbService.resolveHashtags(cleanText.slice(0, 1000), chosenTmdb);
     const pending: ChatMessage = {
       id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       authorId: user.uid,

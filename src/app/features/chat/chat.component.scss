@@ -212,7 +212,8 @@
 
 /* Suggestions de @mentions au-dessus du compositeur. */
 .composer-wrap { position: relative; flex: none; }
-.mention-suggestions {
+.mention-suggestions,
+.hashtag-suggestions {
   position: absolute;
   left: 0.75rem;
   right: 0.75rem;
@@ -222,10 +223,12 @@
   background: #17171f;
   border: 1px solid #2a2a35;
   border-radius: 0.75rem;
-  overflow: hidden;
+  max-height: 19rem;
+  overflow-y: auto;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
 }
-.mention-suggestions button {
+.mention-suggestions button,
+.hashtag-suggestions button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -238,12 +241,36 @@
   cursor: pointer;
   text-align: left;
 }
-.mention-suggestions button.active { background: #26262f; }
+.mention-suggestions button.active,
+.hashtag-suggestions button.active { background: #26262f; }
 .mention-suggestions img, .mention-suggestions .initials {
   width: 28px;
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
+  flex: none;
+}
+/* Suggestions # : mini-jaquette rectangulaire, titre, année, Film / Série. */
+.hashtag-suggestions img.poster {
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex: none;
+}
+.hashtag-suggestions .suggestion-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hashtag-suggestions .suggestion-year { color: #9a9aad; font-size: 0.8rem; flex: none; }
+.hashtag-suggestions .suggestion-kind {
+  color: #e8b64c;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   flex: none;
 }
 

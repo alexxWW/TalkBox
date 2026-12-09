@@ -18,8 +18,9 @@ import { Subscription } from 'rxjs';
 import { ChatService } from '../../core/services/chat.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
+import { TmdbService } from '../../core/services/tmdb.service';
 import { UserService } from '../../core/services/user.service';
-import { ChatMessage, UserProfile } from '../../core/models';
+import { ChatMessage, TmdbAttachment, UserProfile } from '../../core/models';
 import { displayColor, initialsTextColor } from '../../core/user-color';
 
 @Component({
@@ -32,6 +33,7 @@ import { displayColor, initialsTextColor } from '../../core/user-color';
 export class ChatComponent implements OnInit, OnDestroy {
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
+  private readonly tmdbService = inject(TmdbService);
   private readonly userService = inject(UserService);
   private readonly seoService = inject(SeoService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -77,6 +79,26 @@ export class ChatComponent implements OnInit, OnDestroy {
   private mentionQuery = signal('');
   /** Suggestion surlignée dans la liste (utilisé par le template). */
   mentionActive = signal(0);
+
+  /**
+   * #tag en cours de saisie : position du « # » dans le texte, et
+   * lettres déjà tapées après lui. -1 = aucun #tag en cours.
+   */
+  private hashtagAt = signal(-1);
+  private hashtagQuery = signal('');
+  /** Suggestions TMDB pour le #tag en cours (jaquette, titre, année). */
+  hashtagSuggestions = signal<TmdbAttachment[]>([]);
+  /** Suggestion surlignée dans la liste (utilisé par le template). */
+  hashtagActive = signal(0);
+  /** Recherche TMDB en cours : on ignore les réponses périmées. */
+  private hashtagSearchId = 0;
+  private hashtagTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Jaquettes choisies dans la liste déroulante, par #tag (minuscules) :
+   * à l'envoi, c'est la jaquette exacte choisie qui est jointe au
+   * message, sans nouvelle recherche TMDB.
+   */
+  private chosenTmdb = new Map<string, TmdbAttachment>();
 
   /** Pseudos connus (tous les utilisateurs), en minuscules : pour colorer les @mentions dans les messages. */
   private knownPseudos = computed(() => new Set(this.members().map((m) => m.pseudo.toLowerCase())));
@@ -156,6 +178,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.hashtagTimer) clearTimeout(this.hashtagTimer);
     this.subscriptions.unsubscribe();
     this.chatService.unsubscribe();
     this.userService.stopHeartbeat();
@@ -217,8 +240,11 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.newMessage = '';
     this.mentionAt.set(-1);
     this.mentionQuery.set('');
+    this.clearHashtag();
+    const chosen = [...this.chosenTmdb.values()];
+    this.chosenTmdb.clear();
     try {
-      await this.chatService.sendMessage(text);
+      await this.chatService.sendMessage(text, chosen);
       // Après un envoi, on veut voir son message : on suit le bas,
       // le défilement a lieu au rendu suivant (afterRenderEffect).
       this.stickToBottom.set(true);
@@ -255,19 +281,41 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * À chaque frappe dans le compositeur : repère un « @ » en cours de
-   * saisie (le dernier « @ » avant le curseur, en début de mot) et met
-   * à jour la requête qui filtre les suggestions.
+   * À chaque frappe dans le compositeur : repère un « @ » ou un « # »
+   * en cours de saisie (le dernier des deux avant le curseur, en début
+   * de mot) et met à jour la requête qui filtre les suggestions. Un
+   * seul menu à la fois : c'est le token le plus proche du curseur qui
+   * gagne.
    */
   onComposerInput(): void {
     const input = this.composerInput?.nativeElement;
     if (!input) {
       this.mentionAt.set(-1);
+      this.clearHashtag();
       return;
     }
     const caret = input.selectionStart ?? this.newMessage.length;
     const before = this.newMessage.slice(0, caret);
     const at = before.lastIndexOf('@');
+    const hash = before.lastIndexOf('#');
+    if (hash > at) {
+      this.mentionAt.set(-1);
+      if (hash < 0 || (hash > 0 && !/\s/.test(before[hash - 1]))) {
+        this.clearHashtag();
+        return;
+      }
+      const query = before.slice(hash + 1);
+      if (!/^[A-Za-z0-9À-ÿ_-]*$/.test(query)) {
+        this.clearHashtag();
+        return;
+      }
+      this.hashtagAt.set(hash);
+      this.hashtagQuery.set(query);
+      this.hashtagActive.set(0);
+      this.scheduleHashtagSearch(query);
+      return;
+    }
+    this.clearHashtag();
     if (at < 0 || (at > 0 && !/\s/.test(before[at - 1]))) {
       this.mentionAt.set(-1);
       return;
@@ -282,29 +330,82 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.mentionActive.set(0);
   }
 
+  /**
+   * Recherche TMDB pour le #tag en cours, avec un petit délai pour ne
+   * pas appeler l'API à chaque frappe. La liste se filtre donc au fur
+   * et à mesure que le texte se précise.
+   */
+  private scheduleHashtagSearch(query: string): void {
+    if (this.hashtagTimer) clearTimeout(this.hashtagTimer);
+    if (query.length < 2) {
+      this.hashtagSuggestions.set([]);
+      return;
+    }
+    this.hashtagTimer = setTimeout(async () => {
+      const id = ++this.hashtagSearchId;
+      const results = await this.tmdbService.searchSuggestions(query);
+      // Une recherche plus récente a pu démarrer entre-temps : on ignore
+      // les résultats périmés, sinon la liste afficherait une ancienne frappe.
+      if (id !== this.hashtagSearchId) return;
+      this.hashtagSuggestions.set(results);
+      this.hashtagActive.set(0);
+    }, 300);
+  }
+
+  private clearHashtag(): void {
+    if (this.hashtagTimer) clearTimeout(this.hashtagTimer);
+    this.hashtagTimer = null;
+    this.hashtagAt.set(-1);
+    this.hashtagQuery.set('');
+    this.hashtagSuggestions.set([]);
+  }
+
   /** Clavier dans le compositeur quand les suggestions sont ouvertes : flèches, Entrée / Tab, Échap. */
   onComposerKeydown(event: KeyboardEvent): void {
-    const suggestions = this.mentionSuggestions();
-    if (suggestions.length > 0) {
+    const mentionList = this.mentionSuggestions();
+    if (mentionList.length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        this.mentionActive.set((this.mentionActive() + 1) % suggestions.length);
+        this.mentionActive.set((this.mentionActive() + 1) % mentionList.length);
         return;
       }
       if (event.key === 'ArrowUp') {
         event.preventDefault();
         this.mentionActive.set(
-          (this.mentionActive() - 1 + suggestions.length) % suggestions.length,
+          (this.mentionActive() - 1 + mentionList.length) % mentionList.length,
         );
         return;
       }
       if (event.key === 'Enter' || event.key === 'Tab') {
         event.preventDefault();
-        this.selectMention(suggestions[this.mentionActive()]);
+        this.selectMention(mentionList[this.mentionActive()]);
         return;
       }
     }
-    if (event.key === 'Escape') this.mentionAt.set(-1);
+    const hashtagList = this.hashtagSuggestions();
+    if (hashtagList.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.hashtagActive.set((this.hashtagActive() + 1) % hashtagList.length);
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        this.hashtagActive.set(
+          (this.hashtagActive() - 1 + hashtagList.length) % hashtagList.length,
+        );
+        return;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault();
+        this.selectHashtag(hashtagList[this.hashtagActive()]);
+        return;
+      }
+    }
+    if (event.key === 'Escape') {
+      this.mentionAt.set(-1);
+      this.clearHashtag();
+    }
   }
 
   /** Insère le pseudo choisi à la place du « @… » en cours de saisie. */
@@ -319,6 +420,30 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.mentionAt.set(-1);
     this.mentionQuery.set('');
     const pos = before.length + user.pseudo.length + 2;
+    setTimeout(() => {
+      input?.focus();
+      input?.setSelectionRange(pos, pos);
+    });
+  }
+
+  /**
+   * Insère le film / la série choisi à la place du « #… » en cours de
+   * saisie, sous forme de #tag (sans espaces : #LeSeigneurDesAnneaux).
+   * La jaquette exacte choisie est mémorisée pour l'envoi.
+   */
+  selectHashtag(item: TmdbAttachment): void {
+    const input = this.composerInput?.nativeElement;
+    const at = this.hashtagAt();
+    if (at < 0) return;
+    const caret = input?.selectionStart ?? this.newMessage.length;
+    const before = this.newMessage.slice(0, at);
+    const after = this.newMessage.slice(caret);
+    const tag = this.tmdbService.toTag(item.title);
+    if (!tag) return;
+    this.newMessage = `${before}#${tag} ${after}`;
+    this.chosenTmdb.set(tag.toLowerCase(), { ...item, tag });
+    this.clearHashtag();
+    const pos = before.length + tag.length + 2;
     setTimeout(() => {
       input?.focus();
       input?.setSelectionRange(pos, pos);

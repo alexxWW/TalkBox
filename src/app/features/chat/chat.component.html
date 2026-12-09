@@ -63,6 +63,19 @@
           <span class="member-name" [style.color]="memberColor(user)">{{ user.pseudo }}</span>
         </button>
       </div>
+      <div class="hashtag-suggestions" *ngIf="hashtagSuggestions().length > 0">
+        <button
+          type="button"
+          *ngFor="let item of hashtagSuggestions(); let i = index"
+          [class.active]="i === hashtagActive()"
+          (click)="selectHashtag(item)"
+        >
+          <img class="poster" [src]="item.posterUrl" [alt]="'Jaquette de ' + item.title" />
+          <span class="suggestion-title">{{ item.title }}</span>
+          <span class="suggestion-year" *ngIf="item.year">{{ item.year }}</span>
+          <span class="suggestion-kind">{{ item.mediaType === 'movie' ? 'Film' : 'Série' }}</span>
+        </button>
+      </div>
       <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
       <form class="composer" (ngSubmit)="send()">
         <input

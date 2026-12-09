@@ -24,6 +24,8 @@ export interface TmdbAttachment {
   posterUrl: string;
   /** Page TMDB du film / de la série (ouverte au clic sur la jaquette). */
   url: string;
+  /** Année de sortie (films) ou de première diffusion (séries), pour distinguer les homonymes. */
+  year?: string;
 }
 
 export interface ChatMessage {
