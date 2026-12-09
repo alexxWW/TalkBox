@@ -64,26 +64,29 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Croix de suppression : noire avec un fin liseret rouge, comme le
-   logo T.B de l'app, et un « x » blanc pour rester lisible. */
+/* Croix de suppression : un simple « x » noir bordé de rouge, comme
+   les lettres du logo T.B — plus de pastille ronde autour. */
 .remove-favorite {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid #e50914;
-  background: #000;
-  color: #fff;
-  font-size: 0.7rem;
+  top: -8px;
+  right: -8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+  -webkit-text-stroke: 1px #e50914;
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 900;
   line-height: 1;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.remove-favorite:hover { background: #1a1a1a; }
+.remove-favorite:hover { color: #e50914; }
 .add-favorite {
   width: 64px;
   height: 96px;
