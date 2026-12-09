@@ -118,6 +118,19 @@
 
 /* Seule cette zone défile : le compositeur reste toujours visible en bas. */
 .messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.9rem; }
+/* Barre de défilement assortie au thème sombre de l'app : fine, noire,
+   sans la barre claire par défaut du navigateur. */
+.messages, .members-panel {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a35 transparent;
+}
+.messages::-webkit-scrollbar, .members-panel::-webkit-scrollbar { width: 8px; }
+.messages::-webkit-scrollbar-track, .members-panel::-webkit-scrollbar-track { background: transparent; }
+.messages::-webkit-scrollbar-thumb, .members-panel::-webkit-scrollbar-thumb {
+  background: #2a2a35;
+  border-radius: 4px;
+}
+.messages::-webkit-scrollbar-thumb:hover, .members-panel::-webkit-scrollbar-thumb:hover { background: #3f3f4d; }
 .empty { color: #a1a1aa; }
 .message { display: flex; gap: 0.5rem; }
 /* Message optimiste, en attente de confirmation serveur : légèrement estompé. */
