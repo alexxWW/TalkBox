@@ -26,7 +26,14 @@
           <div class="meta">
             <strong [style.color]="messageColor(message)">{{ message.authorPseudo }}</strong>
           </div>
-          <p [innerHTML]="renderMessage(message)"></p>
+          <p *ngIf="message.text" [innerHTML]="renderMessage(message)"></p>
+          <img
+            *ngIf="message.gif?.url"
+            class="message-gif"
+            [src]="message.gif.url"
+            [alt]="message.gif.title || 'GIF'"
+            loading="lazy"
+          />
           <div class="tmdb-cards" *ngIf="message.tmdb?.length">
             <a
               *ngFor="let item of message.tmdb"
@@ -79,8 +86,22 @@
           <span class="suggestion-kind">{{ item.mediaType === 'movie' ? 'Film' : 'Série' }}</span>
         </button>
       </div>
+      <app-gif-picker
+        *ngIf="gifPickerOpen()"
+        (gifSelected)="sendGif($event)"
+        (closed)="closeGifPicker()"
+      ></app-gif-picker>
       <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
       <form class="composer" (ngSubmit)="send()">
+        <button
+          type="button"
+          class="gif-btn"
+          (click)="toggleGifPicker()"
+          [attr.aria-expanded]="gifPickerOpen()"
+          aria-label="Ouvrir le sélecteur GIF"
+        >
+          GIF
+        </button>
         <input
           #composerInput
           type="text"

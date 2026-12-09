@@ -14,7 +14,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
-import { Channel, ChatMessage, TmdbAttachment } from '../models';
+import { Channel, ChatMessage, GifAttachment, TmdbAttachment } from '../models';
 import { displayColor } from '../user-color';
 import { AuthService } from './auth.service';
 import { TmdbService } from './tmdb.service';
@@ -159,14 +159,21 @@ export class ChatService {
   /**
    * Messages optimistes pas encore visibles côté serveur : un message
    * optimiste est confirmé dès qu'un message serveur du même auteur, même
-   * texte et même salon arrive avec un horodatage proche (60 s).
+   * texte, même GIF et même salon arrive avec un horodatage proche (60 s).
    */
   private unconfirmedPending(server: ChatMessage[], channelId: string): ChatMessage[] {
     return this.pendingMessages.filter((p) => {
       if (p.channel !== channelId) return false;
       const pendingAt = p.createdAt?.toDate?.().getTime() ?? 0;
       return !server.some((s) => {
-        if (s.authorId !== p.authorId || s.text !== p.text || s.channel !== p.channel) return false;
+        if (
+          s.authorId !== p.authorId ||
+          s.text !== p.text ||
+          s.channel !== p.channel ||
+          (s.gif?.url ?? '') !== (p.gif?.url ?? '')
+        ) {
+          return false;
+        }
         const serverAt = s.createdAt?.toDate?.().getTime() ?? 0;
         return Math.abs(serverAt - pendingAt) < 60_000;
       });
@@ -186,7 +193,8 @@ export class ChatService {
   }
 
   /**
-   * Envoie un message dans le salon courant.
+   * Envoie un message dans le salon courant, avec ou sans GIF Giphy.
+   * Un message avec GIF seul (sans texte) est autorisé.
    *
    * Immédiateté : le message s'affiche tout de suite (affichage optimiste,
    * horodatage client), sans attendre le serveur. L'écriture Firestore
@@ -195,10 +203,14 @@ export class ChatService {
    * Le profil est lu depuis le cache mémoire (UserService) : plus de lecture
    * Firestore avant chaque envoi — c'était une cause concrète du délai.
    */
-  async sendMessage(text: string, chosenTmdb: TmdbAttachment[] = []): Promise<void> {
+  async sendMessage(
+    text: string,
+    chosenTmdb: TmdbAttachment[] = [],
+    gif?: GifAttachment,
+  ): Promise<void> {
     const user = this.authService.currentUser;
     const cleanText = text.trim();
-    if (!user || !cleanText) return;
+    if (!user || (!cleanText && !gif)) return;
     const profile = await this.userService.getProfile(user.uid);
     const color = profile?.color ?? displayColor({ uid: user.uid });
     const channel = this.channelSubject.value;
@@ -219,6 +231,7 @@ export class ChatService {
       channel,
       createdAt: Timestamp.now(),
       pending: true,
+      ...(gif ? { gif } : {}),
       ...(tmdb.length > 0 ? { tmdb } : {}),
     };
     this.pendingMessages.push(pending);
@@ -232,6 +245,7 @@ export class ChatService {
         text: pending.text,
         channel: pending.channel,
         createdAt: serverTimestamp(),
+        ...(gif ? { gif } : {}),
         ...(tmdb.length > 0 ? { tmdb } : {}),
       });
       // Succès : on laisse le message optimiste en place, le snapshot

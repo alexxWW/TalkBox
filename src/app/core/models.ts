@@ -44,6 +44,16 @@ export interface TmdbAttachment {
   year?: string;
 }
 
+/** GIF Giphy joint à un message (choisi dans le sélecteur GIF). */
+export interface GifAttachment {
+  /** Identifiant Giphy du GIF. */
+  giphyId: string;
+  /** Titre du GIF (pour l'accessibilité). */
+  title: string;
+  /** URL du GIF (largeur fixe ~200 px, adaptée au tchat). */
+  url: string;
+}
+
 export interface ChatMessage {
   id?: string;
   authorId: string;
@@ -52,6 +62,8 @@ export interface ChatMessage {
   /** Couleur de l'auteur (copie de users.color au moment de l'envoi). */
   authorColor?: string;
   text: string;
+  /** GIF Giphy joint au message (le texte peut alors être vide). */
+  gif?: GifAttachment;
   /** Jaquettes TMDB résolues à l'envoi depuis les #tags du message. */
   tmdb?: TmdbAttachment[];
   /** Salon du message. Voir CHANNELS dans chat.service.ts. */

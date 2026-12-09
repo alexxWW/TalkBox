@@ -1,0 +1,27 @@
+<div class="gif-picker-head">
+  <input
+    type="text"
+    [(ngModel)]="query"
+    name="gifQuery"
+    placeholder="Rechercher un GIF"
+    autocomplete="off"
+    (input)="onQueryInput()"
+    (keydown)="onSearchKeydown($event)"
+  />
+  <button type="button" class="gif-close" (click)="close()" aria-label="Fermer le sélecteur GIF">
+    ✕
+  </button>
+</div>
+<p class="gif-empty" *ngIf="loading() && gifs().length === 0">Chargement…</p>
+<p class="gif-empty" *ngIf="!loading() && gifs().length === 0">Aucun GIF trouvé.</p>
+<div class="gif-grid">
+  <button
+    type="button"
+    *ngFor="let gif of gifs()"
+    (click)="select(gif)"
+    [attr.aria-label]="'Envoyer le GIF ' + gif.title"
+  >
+    <img [src]="gif.url" [alt]="gif.title" loading="lazy" />
+  </button>
+</div>
+<p class="gif-credit">Powered by GIPHY</p>

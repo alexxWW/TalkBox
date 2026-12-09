@@ -1,0 +1,81 @@
+/* Sélecteur GIF : panneau au-dessus du compositeur, comme les listes
+   de suggestions des @mentions et des #tags (ancre : .composer-wrap). */
+:host {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 100%;
+  z-index: 20;
+  margin-bottom: 0.5rem;
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  border-radius: 0.75rem;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  max-height: 22rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gif-picker-head {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid #2a2a35;
+  flex: none;
+}
+.gif-picker-head input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid #2a2a35;
+  background: #0b0b10;
+  color: #fff;
+}
+.gif-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #26262f;
+  color: #fff;
+  cursor: pointer;
+  flex: none;
+}
+.gif-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a35 transparent;
+}
+.gif-grid::-webkit-scrollbar { width: 8px; }
+.gif-grid::-webkit-scrollbar-track { background: transparent; }
+.gif-grid::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
+.gif-grid button {
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #0b0b10;
+  cursor: pointer;
+  overflow: hidden;
+}
+.gif-grid img {
+  width: 100%;
+  display: block;
+}
+.gif-empty { color: #a1a1aa; text-align: center; padding: 1rem; margin: 0; }
+.gif-credit {
+  flex: none;
+  text-align: right;
+  font-size: 0.7rem;
+  color: #71717a;
+  margin: 0;
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+@media (min-width: 640px) {
+  .gif-grid { grid-template-columns: repeat(4, 1fr); }
+}

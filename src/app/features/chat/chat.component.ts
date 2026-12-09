@@ -20,13 +20,14 @@ import { AuthService } from '../../core/services/auth.service';
 import { SeoService } from '../../core/services/seo.service';
 import { TmdbService } from '../../core/services/tmdb.service';
 import { UserService } from '../../core/services/user.service';
-import { ChatMessage, TmdbAttachment, UserProfile } from '../../core/models';
+import { ChatMessage, GifAttachment, TmdbAttachment, UserProfile } from '../../core/models';
 import { displayColor, initialsTextColor } from '../../core/user-color';
+import { GifPickerComponent } from './gif-picker.component';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, GifPickerComponent],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
@@ -99,6 +100,9 @@ export class ChatComponent implements OnInit, OnDestroy {
    * message, sans nouvelle recherche TMDB.
    */
   private chosenTmdb = new Map<string, TmdbAttachment>();
+
+  /** Sélecteur de GIFs Giphy ouvert au-dessus du compositeur. */
+  gifPickerOpen = signal(false);
 
   /** Pseudos connus (tous les utilisateurs), en minuscules : pour colorer les @mentions dans les messages. */
   private knownPseudos = computed(() => new Set(this.members().map((m) => m.pseudo.toLowerCase())));
@@ -277,6 +281,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.mentionAt.set(-1);
     this.mentionQuery.set('');
     this.clearHashtag();
+    this.gifPickerOpen.set(false);
     const chosen = [...this.chosenTmdb.values()];
     this.chosenTmdb.clear();
     try {
@@ -286,6 +291,41 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.stickToBottom.set(true);
     } catch {
       this.error.set("Impossible d'envoyer ce message. Réessaie.");
+    }
+  }
+
+  /** Ouvre / ferme le sélecteur GIF (ferme aussi les suggestions @ et #). */
+  toggleGifPicker(): void {
+    const open = !this.gifPickerOpen();
+    this.gifPickerOpen.set(open);
+    if (open) {
+      this.mentionAt.set(-1);
+      this.clearHashtag();
+    }
+  }
+
+  closeGifPicker(): void {
+    this.gifPickerOpen.set(false);
+  }
+
+  /**
+   * Envoie le GIF choisi, avec le texte en cours de saisie s'il y en a
+   * un (sinon le GIF part seul). Le sélecteur se referme.
+   */
+  async sendGif(gif: GifAttachment): Promise<void> {
+    const text = this.newMessage.trim();
+    this.newMessage = '';
+    this.mentionAt.set(-1);
+    this.mentionQuery.set('');
+    this.clearHashtag();
+    this.gifPickerOpen.set(false);
+    const chosen = [...this.chosenTmdb.values()];
+    this.chosenTmdb.clear();
+    try {
+      await this.chatService.sendMessage(text, chosen, gif);
+      this.stickToBottom.set(true);
+    } catch {
+      this.error.set("Impossible d'envoyer ce GIF. Réessaie.");
     }
   }
 
@@ -324,6 +364,8 @@ export class ChatComponent implements OnInit, OnDestroy {
    * gagne.
    */
   onComposerInput(): void {
+    // Retour à la saisie : le sélecteur GIF se referme.
+    this.gifPickerOpen.set(false);
     const input = this.composerInput?.nativeElement;
     if (!input) {
       this.mentionAt.set(-1);
@@ -398,6 +440,11 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   /** Clavier dans le compositeur quand les suggestions sont ouvertes : flèches, Entrée / Tab, Échap. */
   onComposerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.gifPickerOpen()) {
+      event.preventDefault();
+      this.gifPickerOpen.set(false);
+      return;
+    }
     const mentionList = this.mentionSuggestions();
     if (mentionList.length > 0) {
       if (event.key === 'ArrowDown') {
