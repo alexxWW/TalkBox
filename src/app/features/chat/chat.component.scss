@@ -139,6 +139,38 @@
 .message .body { background: #17171f; border: 1px solid #2a2a35; border-radius: 0.75rem; padding: 0.6rem 0.8rem; min-width: 0; max-width: 100%; }
 .message .meta { font-size: 0.75rem; color: #a1a1aa; margin-bottom: 0.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .message p { margin: 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+/* Heure d'envoi, en bas à droite de chaque message : l'heure suffit,
+   la date est portée par le séparateur de jour. */
+.message .time {
+  display: block;
+  text-align: right;
+  font-size: 0.75rem;
+  color: #8a8a99;
+  margin-top: 0.25rem;
+}
+/* Séparateur de jour : un trait avec le jour au centre. */
+.day-separator {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #9a9aad;
+  font-size: 0.8rem;
+  margin: 0.25rem 0;
+}
+.day-separator::before,
+.day-separator::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #2a2a35;
+}
+.day-separator span {
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  white-space: nowrap;
+}
 
 .initials {
   background: #e50914; color: #fff; display: inline-flex; align-items: center;

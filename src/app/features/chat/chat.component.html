@@ -10,7 +10,9 @@
       <p class="empty" *ngIf="messages().length === 0">
         Aucun message pour l'instant. Sois le premier à écrire !
       </p>
-      <article class="message" *ngFor="let message of messages()" [class.pending]="message.pending">
+      <ng-container *ngFor="let group of messageGroups()">
+        <div class="day-separator"><span>{{ group.label }}</span></div>
+        <article class="message" *ngFor="let message of group.messages" [class.pending]="message.pending">
         <img *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
         <ng-template #msgInitials>
           <span
@@ -23,7 +25,6 @@
         <div class="body">
           <div class="meta">
             <strong [style.color]="messageColor(message)">{{ message.authorPseudo }}</strong>
-            <span>{{ formatTime(message) }}</span>
           </div>
           <p [innerHTML]="renderMessage(message)"></p>
           <div class="tmdb-cards" *ngIf="message.tmdb?.length">
@@ -39,8 +40,10 @@
               <span>{{ item.title }}</span>
             </a>
           </div>
+          <span class="time">{{ formatTime(message) }}</span>
         </div>
-      </article>
+        </article>
+      </ng-container>
     </div>
 
     <div class="composer-wrap">

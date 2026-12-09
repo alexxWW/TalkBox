@@ -116,6 +116,42 @@ export class ChatComponent implements OnInit, OnDestroy {
       .slice(0, 6);
   });
 
+  /**
+   * Messages regroupés par jour (date locale du navigateur) : un
+   * séparateur avec le jour s'affiche au-dessus de chaque groupe.
+   * « Aujourd'hui » pour le jour courant, « Hier - 09/12/2026 » pour
+   * la veille, « lundi - 08/12/2026 » pour les jours plus anciens.
+   */
+  messageGroups = computed(() => {
+    const groups: { label: string; messages: ChatMessage[] }[] = [];
+    const byKey = new Map<string, { label: string; messages: ChatMessage[] }>();
+    for (const message of this.messages()) {
+      const date = message.createdAt?.toDate?.() ?? new Date();
+      const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+      let group = byKey.get(key);
+      if (!group) {
+        group = { label: this.dayLabel(date), messages: [] };
+        byKey.set(key, group);
+        groups.push(group);
+      }
+      group.messages.push(message);
+    }
+    return groups;
+  });
+
+  private dayLabel(date: Date): string {
+    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const today = startOfDay(new Date());
+    const day = startOfDay(date);
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const yyyy = date.getFullYear();
+    if (day === today) return "Aujourd'hui";
+    if (day === today - 86_400_000) return `Hier - ${dd}/${mm}/${yyyy}`;
+    const weekday = date.toLocaleDateString('fr-FR', { weekday: 'long' });
+    return `${weekday} - ${dd}/${mm}/${yyyy}`;
+  }
+
   constructor() {
     this.seoService.setSeo({
       title: 'La Grande Salle Cinéma — TalkBox',
