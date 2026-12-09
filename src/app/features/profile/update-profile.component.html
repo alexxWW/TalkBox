@@ -30,6 +30,139 @@
   </p>
 </div>
 
+<div class="favorites">
+  <span class="field-label">Mes films préférés (5 max)</span>
+  <div class="favorites-list">
+    <div class="favorite-card" *ngFor="let fav of moviesDraft; let i = index">
+      <a
+        [href]="fav.url"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="fav.title + ' — voir sur TMDB'"
+      >
+        <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
+        <span>{{ fav.title }}</span>
+      </a>
+      <button
+        type="button"
+        class="remove-favorite"
+        (click)="removeFavorite(i, 'movies')"
+        [attr.aria-label]="'Retirer ' + fav.title"
+      >
+        ✕
+      </button>
+    </div>
+    <button
+      type="button"
+      class="add-favorite"
+      *ngIf="moviesDraft.length < 5 && !moviesSearchOpen()"
+      (click)="openFavoriteSearch('movies')"
+      aria-label="Ajouter un film préféré"
+    >
+      +
+    </button>
+  </div>
+  <div class="favorite-search" *ngIf="moviesSearchOpen()">
+    <input
+      #moviesSearchInput
+      type="text"
+      [(ngModel)]="moviesQueryText"
+      name="moviesQuery"
+      placeholder="Tape le nom d'un film…"
+      autocomplete="off"
+      (input)="onFavoriteInput('movies')"
+      (keydown)="onFavoriteKeydown($event, 'movies')"
+    />
+    <button
+      type="button"
+      class="close-search"
+      (click)="closeFavoriteSearch('movies')"
+      aria-label="Fermer la recherche"
+    >
+      ✕
+    </button>
+    <div class="favorite-suggestions" *ngIf="moviesSuggestions().length > 0">
+      <button
+        type="button"
+        *ngFor="let item of moviesSuggestions(); let i = index"
+        [class.active]="i === moviesActive()"
+        (click)="selectFavorite(item, 'movies')"
+      >
+        <img [src]="item.posterUrl" [alt]="'Jaquette de ' + item.title" />
+        <span class="suggestion-title">{{ item.title }}</span>
+        <span class="suggestion-year" *ngIf="item.year">{{ item.year }}</span>
+        <span class="suggestion-kind">Film</span>
+      </button>
+    </div>
+  </div>
+
+  <span class="field-label">Mes séries préférées (5 max)</span>
+  <div class="favorites-list">
+    <div class="favorite-card" *ngFor="let fav of seriesDraft; let i = index">
+      <a
+        [href]="fav.url"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="fav.title + ' — voir sur TMDB'"
+      >
+        <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
+        <span>{{ fav.title }}</span>
+      </a>
+      <button
+        type="button"
+        class="remove-favorite"
+        (click)="removeFavorite(i, 'series')"
+        [attr.aria-label]="'Retirer ' + fav.title"
+      >
+        ✕
+      </button>
+    </div>
+    <button
+      type="button"
+      class="add-favorite"
+      *ngIf="seriesDraft.length < 5 && !seriesSearchOpen()"
+      (click)="openFavoriteSearch('series')"
+      aria-label="Ajouter une série préférée"
+    >
+      +
+    </button>
+  </div>
+  <div class="favorite-search" *ngIf="seriesSearchOpen()">
+    <input
+      #seriesSearchInput
+      type="text"
+      [(ngModel)]="seriesQueryText"
+      name="seriesQuery"
+      placeholder="Tape le nom d'une série…"
+      autocomplete="off"
+      (input)="onFavoriteInput('series')"
+      (keydown)="onFavoriteKeydown($event, 'series')"
+    />
+    <button
+      type="button"
+      class="close-search"
+      (click)="closeFavoriteSearch('series')"
+      aria-label="Fermer la recherche"
+    >
+      ✕
+    </button>
+    <div class="favorite-suggestions" *ngIf="seriesSuggestions().length > 0">
+      <button
+        type="button"
+        *ngFor="let item of seriesSuggestions(); let i = index"
+        [class.active]="i === seriesActive()"
+        (click)="selectFavorite(item, 'series')"
+      >
+        <img [src]="item.posterUrl" [alt]="'Jaquette de ' + item.title" />
+        <span class="suggestion-title">{{ item.title }}</span>
+        <span class="suggestion-year" *ngIf="item.year">{{ item.year }}</span>
+        <span class="suggestion-kind">Série</span>
+      </button>
+    </div>
+  </div>
+  <p class="hint">Pour changer tes favoris, retire celui que tu ne veux plus avec la croix, puis ajoute-en un autre avec le « + ». Pense à enregistrer.</p>
+</div>
+
 <p class="error" *ngIf="ageError()" role="alert">{{ ageError() }}</p>
 <p class="success" *ngIf="profileMessage()" role="status">{{ profileMessage() }}</p>
 

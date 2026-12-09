@@ -11,7 +11,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
-import { UserProfile } from '../models';
+import { FavoriteMedia, UserProfile } from '../models';
 import { displayColor, randomUserColor } from '../user-color';
 
 const AVATAR_SIZE = 256;
@@ -102,11 +102,18 @@ export class UserService {
    */
   async updateProfile(
     uid: string,
-    patch: { age?: number | null; avatar?: string },
+    patch: {
+      age?: number | null;
+      avatar?: string;
+      favoriteMovies?: FavoriteMedia[];
+      favoriteSeries?: FavoriteMedia[];
+    },
   ): Promise<void> {
     const data: Record<string, unknown> = {};
     if ('age' in patch) data['age'] = patch.age ?? null;
     if (patch.avatar !== undefined) data['avatar'] = patch.avatar;
+    if (patch.favoriteMovies !== undefined) data['favoriteMovies'] = patch.favoriteMovies;
+    if (patch.favoriteSeries !== undefined) data['favoriteSeries'] = patch.favoriteSeries;
     if (Object.keys(data).length === 0) return;
     await updateDoc(doc(getFirebaseDb(), 'users', uid), data);
     const cached = this.profileCache.get(uid);

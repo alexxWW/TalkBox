@@ -10,8 +10,24 @@ export interface UserProfile {
   color: string;
   /** Âge de l'utilisateur, en années (13–120), facultatif : null si non renseigné. */
   age?: number | null;
+  /** 5 films préférés au maximum, choisis dans le profil. */
+  favoriteMovies?: FavoriteMedia[];
+  /** 5 séries préférées au maximum, choisies dans le profil. */
+  favoriteSeries?: FavoriteMedia[];
   createdAt?: Timestamp | null;
   lastSeen?: Timestamp | null;
+}
+
+/** Film / série préféré(e) d'un utilisateur (choisi dans son profil). */
+export interface FavoriteMedia {
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  title: string;
+  posterUrl: string;
+  /** Page TMDB du film / de la série (ouverte au clic sur la jaquette). */
+  url: string;
+  /** Année de sortie (films) ou de première diffusion (séries). */
+  year?: string;
 }
 
 /** Jaquette TMDB jointe à un message (résolue à l'envoi depuis un #tag). */

@@ -36,6 +36,133 @@
 }
 .file-btn input { display: none; }
 .hint { font-size: 0.8rem; color: #71717a; margin: 0.35rem 0 0; }
+
+/* --- Favoris : 5 films et 5 séries, avec jaquettes TMDB --- */
+.favorites { margin-bottom: 1rem; }
+.favorites .field-label { display: block; margin-bottom: 0.5rem; }
+.favorites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.favorite-card { position: relative; width: 64px; flex: none; }
+.favorite-card a { display: block; color: #fff; text-decoration: none; }
+.favorite-card img {
+  width: 64px;
+  height: 96px;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  display: block;
+  border: 1px solid #2a2a35;
+}
+.favorite-card a span {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remove-favorite {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid #2a2a35;
+  background: #17171f;
+  color: #fca5a5;
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.add-favorite {
+  width: 64px;
+  height: 96px;
+  border-radius: 0.5rem;
+  border: 1px dashed #3f3f4d;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 1.5rem;
+  cursor: pointer;
+  flex: none;
+}
+.add-favorite:hover { border-color: #e50914; color: #fff; }
+.favorite-search { position: relative; margin-bottom: 0.75rem; }
+.favorite-search input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 2.5rem 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid #2a2a35;
+  background: #0b0b10;
+  color: #fff;
+}
+.favorite-search .close-search {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: pointer;
+}
+.favorite-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  border-radius: 0.75rem;
+  max-height: 19rem;
+  overflow-y: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.favorite-suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+.favorite-suggestions button.active { background: #26262f; }
+.favorite-suggestions img {
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex: none;
+}
+.favorite-suggestions .suggestion-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favorite-suggestions .suggestion-year { color: #9a9aad; font-size: 0.8rem; flex: none; }
+.favorite-suggestions .suggestion-kind {
+  color: #e8b64c;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex: none;
+}
 .error { color: #fca5a5; font-size: 0.9rem; margin: 0 0 0.75rem; }
 .success { color: #86efac; font-size: 0.9rem; margin: 0 0 0.75rem; }
 .save-profile {

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { doc, getDoc } from 'firebase/firestore';
 import { getFirebaseDb } from '../firebase';
-import { TmdbAttachment } from '../models';
+import { FavoriteMedia, TmdbAttachment } from '../models';
 
 const TMDB_API = 'https://api.themoviedb.org/3';
 const POSTER_BASE = 'https://image.tmdb.org/t/p/w200';
@@ -127,17 +127,22 @@ export class TmdbService {
   }
 
   /**
-   * Suggestions pour la liste déroulante des #tags : films / séries dont
-   * le titre — ou un mot du titre — commence par la frappe (insensible à
-   * la casse et aux accents). Ex. #he → Heat ; #sei → Le Seigneur des
-   * anneaux (mot « Seigneur »). Seuls les titres convertibles en #tag
-   * (commençant par une lettre) sont proposés.
+   * Suggestions pour la liste déroulante des #tags (et des favoris) :
+   * films / séries dont le titre — ou un mot du titre — commence par la
+   * frappe (insensible à la casse et aux accents). Ex. #he → Heat ;
+   * #sei → Le Seigneur des anneaux (mot « Seigneur »). Seuls les titres
+   * convertibles en #tag (commençant par une lettre) sont proposés.
+   * `mediaType` restreint aux films ou aux séries (favoris du profil).
    */
-  async searchSuggestions(query: string): Promise<TmdbAttachment[]> {
+  async searchSuggestions(
+    query: string,
+    mediaType?: 'movie' | 'tv',
+  ): Promise<TmdbAttachment[]> {
     if (query.length < MIN_SUGGESTION_QUERY) return [];
-    const results = await this.search(query, 8);
+    const results = await this.search(query, mediaType ? 12 : 8);
     const q = normalize(query);
     return results
+      .filter((a) => !mediaType || a.mediaType === mediaType)
       .filter((a) => {
         const words = normalize(a.title)
           .split(/[^a-z0-9]+/)
@@ -146,6 +151,18 @@ export class TmdbService {
       })
       .filter((a) => /^[A-Za-zÀ-ÿ]/.test(this.toTag(a.title)))
       .slice(0, MAX_SUGGESTIONS);
+  }
+
+  /** Jaquette TMDB → favori du profil (sans le #tag). */
+  toFavorite(a: TmdbAttachment): FavoriteMedia {
+    return {
+      mediaType: a.mediaType,
+      tmdbId: a.tmdbId,
+      title: a.title,
+      posterUrl: a.posterUrl,
+      url: a.url,
+      ...(a.year ? { year: a.year } : {}),
+    };
   }
 
   /**
