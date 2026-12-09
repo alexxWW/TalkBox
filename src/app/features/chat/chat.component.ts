@@ -163,10 +163,14 @@ export class ChatComponent implements OnInit, OnDestroy {
   /** Fait défiler la liste des messages jusqu'au plus récent. */
   private scrollToBottom(): void {
     if (!this.isBrowser) return;
-    // Laisser Angular rendre la nouvelle liste avant de défiler.
+    // Double animation frame : attendre que le signal ait rendu la
+    // nouvelle liste ET que le navigateur ait recalculé la hauteur, sinon
+    // on défile avant que le nouveau message soit mesuré et on reste en haut.
     requestAnimationFrame(() => {
-      const list = this.messagesList?.nativeElement;
-      if (list) list.scrollTop = list.scrollHeight;
+      requestAnimationFrame(() => {
+        const list = this.messagesList?.nativeElement;
+        if (list) list.scrollTop = list.scrollHeight;
+      });
     });
   }
 

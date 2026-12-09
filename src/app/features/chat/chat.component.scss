@@ -7,11 +7,15 @@
    La salle prend toute la hauteur de <main> (100dvh via App) :
    seule la liste des messages défile, le compositeur reste fixé en bas. */
 /* Le chat prend toute la largeur de l'écran, quel que soit l'appareil :
-   plus de colonne centrée à 1280px avec des marges sur desktop. */
+   plus de colonne centrée à 1280px avec des marges sur desktop.
+   flex: 1 (et non height: 100%) : dans une colonne flex, une hauteur en
+   pourcentage est fragile — si elle n'est pas résolue, la salle grandit
+   avec les messages, la liste ne défile plus et les nouveaux messages
+   sortent de la fenêtre sans qu'on puisse les atteindre. */
 .chat-layout {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
   min-height: 0;
   width: 100%;
 }
