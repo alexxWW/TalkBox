@@ -1,9 +1,5 @@
 <section class="auth-card">
   <h2>Bienvenue au cinéma</h2>
-  <p class="subtitle">
-    Crée ton compte TalkBox : il sera stocké dans la base Firebase.
-    Ton mot de passe est géré par Firebase Authentication, il n'est jamais stocké en clair.
-  </p>
 
   <div class="tabs" role="tablist">
     <button type="button" [class.active]="mode === 'signup'" (click)="setMode('signup')">
@@ -36,12 +32,6 @@
         required
       />
     </label>
-
-    <label *ngIf="mode === 'signup'">
-      Photo en avatar (facultatif)
-      <input type="file" accept="image/*" (change)="onAvatarPicked($event)" />
-    </label>
-    <img *ngIf="avatarDataUrl" class="avatar-preview" [src]="avatarDataUrl" alt="Aperçu de ton avatar" />
 
     <button class="primary" type="submit" [disabled]="loading">
       {{ loading ? 'Chargement…' : mode === 'signup' ? "Créer mon compte et entrer" : 'Se connecter et entrer' }}

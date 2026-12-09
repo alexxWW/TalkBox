@@ -28,6 +28,12 @@ export class UserService {
   private readonly usersSubject = new BehaviorSubject<UserProfile[]>([]);
   readonly users$: Observable<UserProfile[]> = this.usersSubject.asObservable();
 
+  /** Profil de l'utilisateur connecté, suivi en direct (doc Firestore). */
+  private readonly profileSubject = new BehaviorSubject<UserProfile | null>(null);
+  readonly profile$: Observable<UserProfile | null> = this.profileSubject.asObservable();
+  private profileUnsubscribe: (() => void) | null = null;
+  private watchedProfileUid: string | null = null;
+
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private usersUnsubscribe: (() => void) | null = null;
 
@@ -154,6 +160,42 @@ export class UserService {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
+  }
+
+  /**
+   * Écoute en direct le profil d'un utilisateur (navigateur uniquement).
+   * L'avatar de l'en-tête doit s'afficher dès qu'il existe : une lecture
+   * unique (getDoc) peut arriver trop tôt ou rester sur une valeur
+   * périmée, alors que ce listener pousse chaque changement du document
+   * — y compris un avatar ajouté depuis le menu profil ou un autre onglet.
+   */
+  watchProfile(uid: string): void {
+    if (!this.isBrowser) return;
+    if (this.profileUnsubscribe && this.watchedProfileUid === uid) return;
+    this.profileUnsubscribe?.();
+    this.watchedProfileUid = uid;
+    this.profileUnsubscribe = onSnapshot(
+      doc(getFirebaseDb(), 'users', uid),
+      (snap) => {
+        if (!snap.exists()) {
+          this.profileSubject.next(null);
+          return;
+        }
+        const profile = { uid: snap.id, ...(snap.data() as UserProfile) };
+        this.profileCache.set(uid, profile);
+        this.profileSubject.next(profile);
+      },
+      () => {
+        // Lecture en direct impossible (règles, réseau) : la lecture
+        // unique de getProfile() reste le repli.
+      },
+    );
+  }
+
+  stopWatchingProfile(): void {
+    this.profileUnsubscribe?.();
+    this.profileUnsubscribe = null;
+    this.watchedProfileUid = null;
   }
 
   /** Écoute en direct la liste des membres (navigateur uniquement). */

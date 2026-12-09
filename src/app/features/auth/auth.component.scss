@@ -10,7 +10,6 @@
 }
 
 h2 { margin: 0 0 0.5rem; font-size: 1.35rem; line-height: 1.25; }
-.subtitle { color: #a1a1aa; font-size: 0.95rem; margin: 0 0 1rem; }
 
 .tabs { display: flex; gap: 0.5rem; margin: 1rem 0; }
 .tabs button {
@@ -35,8 +34,6 @@ input[type='text'], input[type='email'], input[type='password'] {
   background: #0b0b10;
   color: #fff;
 }
-input[type='file'] { max-width: 100%; }
-
 button.primary {
   width: 100%;
   min-height: 52px;
@@ -51,7 +48,6 @@ button.primary {
 }
 button.primary:disabled { opacity: 0.5; cursor: wait; }
 
-.avatar-preview { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-top: 0.6rem; }
 .error { color: #fca5a5; font-size: 0.9rem; min-height: 1.2rem; overflow-wrap: anywhere; }
 
 /* Tablette et desktop : la carte retrouve son aération d'origine. */

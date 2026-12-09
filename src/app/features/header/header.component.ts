@@ -40,18 +40,25 @@ export class HeaderComponent implements OnInit, OnDestroy {
         if (!user) {
           this.currentUserProfile = null;
           this.profileMenuOpen = false;
+          this.userService.stopWatchingProfile();
           return;
         }
         void this.loadProfile(user.uid);
         // Écoute en direct démarrée une fois connecté (lecture Firestore
         // réservée aux connectés) : voir ci-dessous.
         this.userService.watchUsers();
+        this.userService.watchProfile(user.uid);
       }),
     );
     // L'avatar doit s'afficher dès qu'il existe, sans clic : on écoute
-    // aussi les profils en direct. Dès que Firestore renvoie le profil
-    // de l'utilisateur connecté (avec son avatar), l'en-tête se met à
-    // jour toute seule — et aussi après un changement d'avatar.
+    // le profil en direct. Dès que Firestore renvoie le profil de
+    // l'utilisateur connecté (avec son avatar), l'en-tête se met à jour
+    // toute seule — et aussi après un changement d'avatar.
+    this.subscriptions.add(
+      this.userService.profile$.subscribe((profile) => {
+        if (profile) this.currentUserProfile = profile;
+      }),
+    );
     this.subscriptions.add(
       this.userService.users$.subscribe((users) => {
         if (!this.currentUser) return;
@@ -63,6 +70,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    this.userService.stopWatchingProfile();
   }
 
   private async loadProfile(uid: string): Promise<void> {
