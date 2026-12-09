@@ -14,6 +14,18 @@ export interface UserProfile {
   lastSeen?: Timestamp | null;
 }
 
+/** Jaquette TMDB jointe à un message (résolue à l'envoi depuis un #tag). */
+export interface TmdbAttachment {
+  /** Le #tag d'origine, sans le # (ex. « Heat »). */
+  tag: string;
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  title: string;
+  posterUrl: string;
+  /** Page TMDB du film / de la série (ouverte au clic sur la jaquette). */
+  url: string;
+}
+
 export interface ChatMessage {
   id?: string;
   authorId: string;
@@ -22,6 +34,8 @@ export interface ChatMessage {
   /** Couleur de l'auteur (copie de users.color au moment de l'envoi). */
   authorColor?: string;
   text: string;
+  /** Jaquettes TMDB résolues à l'envoi depuis les #tags du message. */
+  tmdb?: TmdbAttachment[];
   /** Salon du message. Voir CHANNELS dans chat.service.ts. */
   channel: string;
   createdAt?: Timestamp | null;

@@ -7,10 +7,12 @@ import {
   PLATFORM_ID,
   ViewChild,
   afterRenderEffect,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../core/services/chat.service';
@@ -32,6 +34,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly seoService = inject(SeoService);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly subscriptions = new Subscription();
@@ -62,6 +65,34 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   /** Liste des messages : on la fait défiler jusqu'en bas quand de nouveaux messages arrivent. */
   @ViewChild('messagesList') private messagesList?: ElementRef<HTMLDivElement>;
+
+  /** Champ de saisie (pour le curseur et l'autocomplétion des @mentions). */
+  @ViewChild('composerInput') private composerInput?: ElementRef<HTMLInputElement>;
+
+  /**
+   * Mention en cours de saisie : position du « @ » dans le texte, et
+   * lettres déjà tapées après lui. -1 = aucune mention en cours.
+   */
+  private mentionAt = signal(-1);
+  private mentionQuery = signal('');
+  /** Suggestion surlignée dans la liste (utilisé par le template). */
+  mentionActive = signal(0);
+
+  /** Pseudos connus (tous les utilisateurs), en minuscules : pour colorer les @mentions dans les messages. */
+  private knownPseudos = computed(() => new Set(this.members().map((m) => m.pseudo.toLowerCase())));
+
+  /**
+   * Suggestions de mentions : utilisateurs connectés dont le pseudo
+   * commence par ce qui est tapé après le « @ » (insensible à la casse).
+   * Ex. @Al → Alex et Alban, @Ale → Alex seul.
+   */
+  mentionSuggestions = computed(() => {
+    if (this.mentionAt() < 0) return [];
+    const query = this.mentionQuery().toLowerCase();
+    return this.members()
+      .filter((m) => this.isOnline(m) && m.pseudo.toLowerCase().startsWith(query))
+      .slice(0, 6);
+  });
 
   constructor() {
     this.seoService.setSeo({
@@ -184,6 +215,8 @@ export class ChatComponent implements OnInit, OnDestroy {
     const text = this.newMessage.trim();
     if (!text) return;
     this.newMessage = '';
+    this.mentionAt.set(-1);
+    this.mentionQuery.set('');
     try {
       await this.chatService.sendMessage(text);
       // Après un envoi, on veut voir son message : on suit le bas,
@@ -192,6 +225,104 @@ export class ChatComponent implements OnInit, OnDestroy {
     } catch {
       this.error.set("Impossible d'envoyer ce message. Réessaie.");
     }
+  }
+
+  /**
+   * Rendu d'un message : le texte est d'abord échappé (c'est une saisie
+   * utilisateur, jamais du HTML brut), puis on colore les @mentions
+   * d'utilisateurs connus en rouge et on transforme les #tags qui ont
+   * une jaquette TMDB en lien doré vers la page du film / de la série.
+   */
+  renderMessage(message: ChatMessage): SafeHtml {
+    const escaped = message.text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const known = this.knownPseudos();
+    let html = escaped.replace(/@([A-Za-z0-9À-ÿ_.-]+)/g, (match, pseudo: string) =>
+      known.has(pseudo.toLowerCase()) ? `<span class="mention">@${pseudo}</span>` : match,
+    );
+    const byTag = new Map((message.tmdb ?? []).map((a) => [a.tag.toLowerCase(), a]));
+    html = html.replace(/#([A-Za-zÀ-ÿ][A-Za-z0-9À-ÿ_-]*)/g, (match, tag: string) => {
+      const attachment = byTag.get(tag.toLowerCase());
+      return attachment
+        ? `<a class="hashtag" href="${attachment.url}" target="_blank" rel="noopener">#${tag}</a>`
+        : match;
+    });
+    return this.sanitizer.bypassSecurityTrustHtml(html);
+  }
+
+  /**
+   * À chaque frappe dans le compositeur : repère un « @ » en cours de
+   * saisie (le dernier « @ » avant le curseur, en début de mot) et met
+   * à jour la requête qui filtre les suggestions.
+   */
+  onComposerInput(): void {
+    const input = this.composerInput?.nativeElement;
+    if (!input) {
+      this.mentionAt.set(-1);
+      return;
+    }
+    const caret = input.selectionStart ?? this.newMessage.length;
+    const before = this.newMessage.slice(0, caret);
+    const at = before.lastIndexOf('@');
+    if (at < 0 || (at > 0 && !/\s/.test(before[at - 1]))) {
+      this.mentionAt.set(-1);
+      return;
+    }
+    const query = before.slice(at + 1);
+    if (!/^[A-Za-z0-9À-ÿ_.-]*$/.test(query)) {
+      this.mentionAt.set(-1);
+      return;
+    }
+    this.mentionAt.set(at);
+    this.mentionQuery.set(query);
+    this.mentionActive.set(0);
+  }
+
+  /** Clavier dans le compositeur quand les suggestions sont ouvertes : flèches, Entrée / Tab, Échap. */
+  onComposerKeydown(event: KeyboardEvent): void {
+    const suggestions = this.mentionSuggestions();
+    if (suggestions.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.mentionActive.set((this.mentionActive() + 1) % suggestions.length);
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        this.mentionActive.set(
+          (this.mentionActive() - 1 + suggestions.length) % suggestions.length,
+        );
+        return;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault();
+        this.selectMention(suggestions[this.mentionActive()]);
+        return;
+      }
+    }
+    if (event.key === 'Escape') this.mentionAt.set(-1);
+  }
+
+  /** Insère le pseudo choisi à la place du « @… » en cours de saisie. */
+  selectMention(user: UserProfile): void {
+    const input = this.composerInput?.nativeElement;
+    const at = this.mentionAt();
+    if (at < 0) return;
+    const caret = input?.selectionStart ?? this.newMessage.length;
+    const before = this.newMessage.slice(0, at);
+    const after = this.newMessage.slice(caret);
+    this.newMessage = `${before}@${user.pseudo} ${after}`;
+    this.mentionAt.set(-1);
+    this.mentionQuery.set('');
+    const pos = before.length + user.pseudo.length + 2;
+    setTimeout(() => {
+      input?.focus();
+      input?.setSelectionRange(pos, pos);
+    });
   }
 
   /**

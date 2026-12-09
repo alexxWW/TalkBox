@@ -183,6 +183,70 @@
 }
 .error { flex: none; color: #fca5a5; font-size: 0.9rem; padding: 0 1rem 0.5rem; overflow-wrap: anywhere; }
 
+/* @Mention d'un utilisateur connu : en rouge, en gras. */
+.mention { color: #e50914; font-weight: 700; }
+/* #Tag avec une jaquette TMDB : en doré, cliquable vers la page TMDB. */
+.hashtag { color: #f5c518; font-weight: 700; text-decoration: none; }
+.hashtag:hover { text-decoration: underline; }
+
+/* Jaquettes TMDB jointes à un message : cliquables vers la page du film / de la série. */
+.tmdb-cards { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.tmdb-card { display: block; width: 92px; text-decoration: none; color: #fff; }
+.tmdb-card img {
+  width: 92px;
+  height: 138px;
+  object-fit: cover;
+  display: block;
+  border-radius: 0.5rem;
+  border: 1px solid #2a2a35;
+  background: #0b0b10;
+}
+.tmdb-card span {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Suggestions de @mentions au-dessus du compositeur. */
+.composer-wrap { position: relative; flex: none; }
+.mention-suggestions {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 100%;
+  z-index: 20;
+  margin-bottom: 0.5rem;
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+}
+.mention-suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+}
+.mention-suggestions button.active { background: #26262f; }
+.mention-suggestions img, .mention-suggestions .initials {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
 /* --- Tablette : 640–1024px --- */
 @media (min-width: 640px) {
   .room-header { padding: 0.5rem 1rem; }

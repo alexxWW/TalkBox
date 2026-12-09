@@ -25,23 +25,60 @@
             <strong [style.color]="messageColor(message)">{{ message.authorPseudo }}</strong>
             <span>{{ formatTime(message) }}</span>
           </div>
-          <p>{{ message.text }}</p>
+          <p [innerHTML]="renderMessage(message)"></p>
+          <div class="tmdb-cards" *ngIf="message.tmdb?.length">
+            <a
+              *ngFor="let item of message.tmdb"
+              class="tmdb-card"
+              [href]="item.url"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="item.title + ' — voir sur TMDB'"
+            >
+              <img [src]="item.posterUrl" [alt]="'Jaquette de ' + item.title" loading="lazy" />
+              <span>{{ item.title }}</span>
+            </a>
+          </div>
         </div>
       </article>
     </div>
 
-    <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
-    <form class="composer" (ngSubmit)="send()">
-      <input
-        type="text"
-        [(ngModel)]="newMessage"
-        name="newMessage"
-        placeholder="Écris ton message"
-        maxlength="1000"
-        autocomplete="off"
-      />
-      <button type="submit">Envoyer</button>
-    </form>
+    <div class="composer-wrap">
+      <div class="mention-suggestions" *ngIf="mentionSuggestions().length > 0">
+        <button
+          type="button"
+          *ngFor="let user of mentionSuggestions(); let i = index"
+          [class.active]="i === mentionActive()"
+          (click)="selectMention(user)"
+        >
+          <img *ngIf="user.avatar; else suggestionInitials" [src]="user.avatar" alt="" />
+          <ng-template #suggestionInitials>
+            <span
+              class="initials"
+              [style.background]="memberColor(user)"
+              [style.color]="initialsFg(memberColor(user))"
+              >{{ initials(user.pseudo) }}</span
+            >
+          </ng-template>
+          <span class="member-name" [style.color]="memberColor(user)">{{ user.pseudo }}</span>
+        </button>
+      </div>
+      <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
+      <form class="composer" (ngSubmit)="send()">
+        <input
+          #composerInput
+          type="text"
+          [(ngModel)]="newMessage"
+          name="newMessage"
+          placeholder="Écris ton message"
+          maxlength="1000"
+          autocomplete="off"
+          (input)="onComposerInput()"
+          (keydown)="onComposerKeydown($event)"
+        />
+        <button type="submit">Envoyer</button>
+      </form>
+    </div>
   </section>
 
   <aside class="members-panel" [class.open]="membersOpen" aria-label="Utilisateurs connectés">

@@ -17,6 +17,7 @@ import { getFirebaseDb } from '../firebase';
 import { Channel, ChatMessage } from '../models';
 import { displayColor } from '../user-color';
 import { AuthService } from './auth.service';
+import { TmdbService } from './tmdb.service';
 import { UserService } from './user.service';
 
 /** Salons cinéma de TalkBox. */
@@ -43,6 +44,7 @@ export class ChatService {
   private readonly isBrowser = isPlatformBrowser(this.platformId);
   private readonly ngZone = inject(NgZone);
   private readonly authService = inject(AuthService);
+  private readonly tmdbService = inject(TmdbService);
   private readonly userService = inject(UserService);
 
   private readonly messagesSubject = new BehaviorSubject<ChatMessage[]>([]);
@@ -200,6 +202,11 @@ export class ChatService {
     const profile = await this.userService.getProfile(user.uid);
     const color = profile?.color ?? displayColor({ uid: user.uid });
     const channel = this.channelSubject.value;
+    // Jaquettes TMDB : résolues avant l'envoi (avec un délai max, puis
+    // le message part sans jaquette), pour qu'elles soient dans le
+    // message optimiste comme dans le document Firestore — les règles
+    // interdisent de modifier un message après sa création.
+    const tmdb = await this.tmdbService.resolveHashtags(cleanText.slice(0, 1000));
     const pending: ChatMessage = {
       id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       authorId: user.uid,
@@ -210,6 +217,7 @@ export class ChatService {
       channel,
       createdAt: Timestamp.now(),
       pending: true,
+      ...(tmdb.length > 0 ? { tmdb } : {}),
     };
     this.pendingMessages.push(pending);
     this.messagesSubject.next([...this.messagesSubject.value, pending]);
@@ -222,6 +230,7 @@ export class ChatService {
         text: pending.text,
         channel: pending.channel,
         createdAt: serverTimestamp(),
+        ...(tmdb.length > 0 ? { tmdb } : {}),
       });
       // Succès : on laisse le message optimiste en place, le snapshot
       // serveur le remplacera (déduplication dans unconfirmedPending).
