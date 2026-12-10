@@ -546,4 +546,17 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.stickToBottom.set(nearBottom);
   }
 
+  /**
+   * Un GIF vient de finir de charger : si sa hauteur réelle dépasse
+   * celle réservée avant chargement (messages anciens sans dimensions
+   * connues), le bas du fil a glissé hors de vue. Quand l'utilisateur
+   * suit le dernier message, on recolle en bas ; s'il lit l'historique
+   * plus haut, on ne touche à rien.
+   */
+  onMediaLoad(): void {
+    if (!this.isBrowser || !this.stickToBottom()) return;
+    const list = this.messagesList?.nativeElement;
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+
 }

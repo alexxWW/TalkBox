@@ -58,6 +58,14 @@ export interface GifAttachment {
    * retombe alors sur `url`.
    */
   displayUrl?: string;
+  /**
+   * Dimensions (px) du grand format, fournies par Giphy. Elles
+   * permettent de réserver la hauteur du GIF avant son chargement,
+   * pour que le fil ne saute pas quand l'image arrive. Absentes sur
+   * les messages envoyés avant leur ajout.
+   */
+  width?: number;
+  height?: number;
 }
 
 export interface ChatMessage {

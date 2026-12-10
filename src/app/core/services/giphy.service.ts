@@ -77,19 +77,31 @@ export class GiphyService {
               id: string;
               title?: string;
               images: {
-                fixed_width: { url: string };
-                downsized_medium?: { url?: string };
-                original?: { url?: string };
+                fixed_width: { url: string; width?: string; height?: string };
+                downsized_medium?: { url?: string; width?: string; height?: string };
+                original?: { url?: string; width?: string; height?: string };
               };
-            }) => ({
-              giphyId: g.id,
-              title: g.title || 'GIF',
-              // Vignette légère pour le sélecteur, grand format pour le
-              // tchat (le 200 px seul s'affichait trop petit).
-              url: g.images.fixed_width.url,
-              displayUrl:
-                g.images.downsized_medium?.url || g.images.original?.url || g.images.fixed_width.url,
-            }),
+            }) => {
+              // Grand format pour le tchat (le 200 px seul s'affichait
+              // trop petit), avec ses dimensions : elles servent à
+              // réserver la hauteur du GIF avant son chargement.
+              const display =
+                g.images.downsized_medium?.url
+                  ? g.images.downsized_medium
+                  : g.images.original?.url
+                    ? g.images.original
+                    : g.images.fixed_width;
+              const width = display.width ? parseInt(display.width, 10) : NaN;
+              const height = display.height ? parseInt(display.height, 10) : NaN;
+              return {
+                giphyId: g.id,
+                title: g.title || 'GIF',
+                // Vignette légère pour le sélecteur.
+                url: g.images.fixed_width.url,
+                displayUrl: display.url,
+                ...(Number.isFinite(width) && Number.isFinite(height) ? { width, height } : {}),
+              };
+            },
           ),
       )
       .catch(() => []);

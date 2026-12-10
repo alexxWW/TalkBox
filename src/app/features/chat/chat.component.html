@@ -31,8 +31,11 @@
             *ngIf="message.gif?.url"
             class="message-gif"
             [src]="message.gif.displayUrl || message.gif.url"
+            [attr.width]="message.gif.width || null"
+            [attr.height]="message.gif.height || null"
             [alt]="message.gif.title || 'GIF'"
             loading="lazy"
+            (load)="onMediaLoad()"
           />
           <div class="tmdb-cards" *ngIf="message.tmdb?.length">
             <a
