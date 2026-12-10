@@ -1,0 +1,105 @@
+/* Profil public d'un connecté : fenêtre centrée par-dessus le tchat.
+   Lecture seule — âge et favoris uniquement, jamais l'e-mail. */
+:host {
+  display: contents;
+}
+
+.public-profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.55);
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  cursor: default;
+}
+
+.public-profile {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 61;
+  width: min(360px, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: #17171f;
+  border: 1px solid #2a2a35;
+  border-radius: 0.9rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  padding: 1rem;
+  color: #f4f4f5;
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a35 transparent;
+}
+.public-profile::-webkit-scrollbar { width: 8px; }
+.public-profile::-webkit-scrollbar-track { background: transparent; }
+.public-profile::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
+.public-profile::-webkit-scrollbar-thumb:hover { background: #3f3f4d; }
+
+.public-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.public-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.public-avatar.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.public-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.public-id strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.public-age { font-size: 0.85rem; color: #a1a1aa; }
+.close-public-profile {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #26262f;
+  color: #fff;
+  cursor: pointer;
+  flex: none;
+}
+
+.public-favorites .field-label {
+  display: block;
+  font-size: 0.9rem;
+  color: #a1a1aa;
+  margin-bottom: 0.5rem;
+}
+.favorites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.favorite-card { display: block; width: 64px; flex: none; color: #fff; text-decoration: none; }
+.favorite-card img {
+  width: 64px;
+  height: 96px;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  display: block;
+  border: 1px solid #2a2a35;
+}
+.favorite-card span {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty-favorites { color: #a1a1aa; font-size: 0.9rem; margin: 0 0 0.75rem; }

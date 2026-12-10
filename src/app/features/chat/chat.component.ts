@@ -1,5 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+  AfterViewInit,
   Component,
   ElementRef,
   OnDestroy,
@@ -23,15 +24,16 @@ import { UserService } from '../../core/services/user.service';
 import { ChatMessage, GifAttachment, TmdbAttachment, UserProfile } from '../../core/models';
 import { displayColor, initialsTextColor } from '../../core/user-color';
 import { GifPickerComponent } from './gif-picker.component';
+import { PublicProfileComponent } from '../profile/public-profile.component';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule, GifPickerComponent],
+  imports: [CommonModule, FormsModule, GifPickerComponent, PublicProfileComponent],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
-export class ChatComponent implements OnInit, OnDestroy {
+export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
   private readonly tmdbService = inject(TmdbService);
@@ -56,6 +58,17 @@ export class ChatComponent implements OnInit, OnDestroy {
   membersOpen = false;
 
   /**
+   * Profil public ouvert (clic sur un connecté ou sur l'auteur d'un
+   * message) : on garde l'uid et on relit le membre dans la liste en
+   * direct, pour que l'âge et les favoris restent à jour. L'e-mail
+   * n'est jamais affiché dans ce profil.
+   */
+  private selectedMemberUid = signal<string | null>(null);
+  selectedMember = computed(
+    () => this.members().find((m) => m.uid === this.selectedMemberUid()) ?? null,
+  );
+
+  /**
    * Faut-il suivre le dernier message ? Oui au départ, oui quand
    * l'utilisateur était déjà en bas, non quand il remonte lire
    * l'historique (voir onMessagesScroll). Un signal : le défilement est
@@ -66,8 +79,27 @@ export class ChatComponent implements OnInit, OnDestroy {
    */
   private stickToBottom = signal(true);
 
+  /**
+   * Phase d'arrivée dans le salon : tant que l'utilisateur n'a pas
+   * lui-même remonté lire l'historique, on force le bas du fil. Sans
+   * ça, à la connexion, le premier rendu défilait en bas, puis les
+   * images (GIF, jaquettes) finissaient de charger, la hauteur du fil
+   * grandissait, l'événement de défilement qui s'ensuivait coupait le
+   * suivi, et on restait planté au milieu du tchat.
+   */
+  private initialScroll = true;
+
+  /** Dernier geste de défilement de l'utilisateur (molette, tactile, clavier…). */
+  private userScrollGestureAt = 0;
+
+  /** Observe la hauteur du fil : tout agrandissement recolle en bas si on suit le dernier message. */
+  private messagesResizeObserver: ResizeObserver | null = null;
+
   /** Liste des messages : on la fait défiler jusqu'en bas quand de nouveaux messages arrivent. */
   @ViewChild('messagesList') private messagesList?: ElementRef<HTMLDivElement>;
+
+  /** Contenu du fil (les messages) : sa hauteur change quand les images chargent. */
+  @ViewChild('messagesInner') private messagesInner?: ElementRef<HTMLDivElement>;
 
   /** Champ de saisie (pour le curseur et l'autocomplétion des @mentions). */
   @ViewChild('composerInput') private composerInput?: ElementRef<HTMLInputElement>;
@@ -169,8 +201,15 @@ export class ChatComponent implements OnInit, OnDestroy {
       const hasMessages = this.messages().length > 0;
       const follow = this.stickToBottom();
       if (!this.isBrowser || !hasMessages || !follow) return;
-      const list = this.messagesList?.nativeElement;
-      if (list) list.scrollTop = list.scrollHeight;
+      this.scrollToBottom();
+      // À l'arrivée, un second passage à la frame suivante : la mise en
+      // page peut encore bouger juste après le premier rendu (images,
+      // en-tête), et on veut être directement sur le dernier message.
+      if (this.initialScroll) {
+        requestAnimationFrame(() => {
+          if (this.initialScroll && this.stickToBottom()) this.scrollToBottom();
+        });
+      }
     });
   }
 
@@ -187,8 +226,10 @@ export class ChatComponent implements OnInit, OnDestroy {
         const firstLoad = this.messages().length === 0;
         this.messages.set(messages);
         // Le défilement lui-même a lieu dans afterRenderEffect, une fois
-        // la nouvelle liste rendue.
-        this.stickToBottom.set(nearBottom || firstLoad);
+        // la nouvelle liste rendue. À l'arrivée dans le salon
+        // (initialScroll), on reste collé en bas quoi qu'il arrive,
+        // jusqu'au premier vrai défilement de l'utilisateur vers le haut.
+        this.stickToBottom.set(nearBottom || firstLoad || this.initialScroll);
       }),
     );
     this.subscriptions.add(
@@ -217,7 +258,32 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.userService.watchUsers();
   }
 
+  ngAfterViewInit(): void {
+    if (!this.isBrowser || typeof ResizeObserver === 'undefined') return;
+    // Le fil grandit après le premier rendu : GIF et jaquettes qui
+    // finissent de charger, en-tête qui se stabilise, fenêtre qui
+    // change de taille… À chaque changement de hauteur, si on suit le
+    // dernier message, on recolle immédiatement en bas. C'est ce qui
+    // garantit d'arriver directement sur le dernier message à la
+    // connexion, au lieu de rester au milieu du tchat.
+    this.messagesResizeObserver = new ResizeObserver(() => {
+      if (this.stickToBottom()) this.scrollToBottom();
+    });
+    const list = this.messagesList?.nativeElement;
+    const inner = this.messagesInner?.nativeElement;
+    if (list) this.messagesResizeObserver.observe(list);
+    if (inner) this.messagesResizeObserver.observe(inner);
+  }
+
+  /** Colle la liste des messages tout en bas, sur le dernier message. */
+  private scrollToBottom(): void {
+    const list = this.messagesList?.nativeElement;
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+
   ngOnDestroy(): void {
+    this.messagesResizeObserver?.disconnect();
+    this.messagesResizeObserver = null;
     if (this.hashtagTimer) clearTimeout(this.hashtagTimer);
     this.subscriptions.unsubscribe();
     this.chatService.unsubscribe();
@@ -272,6 +338,32 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   closeMembers(): void {
     this.membersOpen = false;
+  }
+
+  /**
+   * Ouvre le profil public d'un utilisateur connecté (âge, films et
+   * séries préférés — jamais l'e-mail). Depuis la liste des connectés
+   * ou en cliquant l'avatar / le pseudo de l'auteur d'un message.
+   */
+  openProfile(member: UserProfile): void {
+    if (!member.uid || !this.isOnline(member)) return;
+    this.selectedMemberUid.set(member.uid);
+  }
+
+  /** Même chose depuis un message : on retrouve l'auteur parmi les membres. */
+  openAuthorProfile(message: ChatMessage): void {
+    const author = this.members().find((m) => m.uid === message.authorId);
+    if (author) this.openProfile(author);
+  }
+
+  /** L'auteur de ce message est-il connecté (profil consultable) ? */
+  isAuthorOnline(message: ChatMessage): boolean {
+    const author = this.members().find((m) => m.uid === message.authorId);
+    return !!author && this.isOnline(author);
+  }
+
+  closeProfile(): void {
+    this.selectedMemberUid.set(null);
   }
 
   async send(): Promise<void> {
@@ -533,17 +625,38 @@ export class ChatComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Geste de défilement de l'utilisateur (molette, tactile, barre, clavier). */
+  onUserScrollGesture(): void {
+    this.userScrollGestureAt = Date.now();
+  }
+
   /**
-   * Défilement manuel de l'utilisateur : remonter lire l'historique
-   * coupe le suivi du dernier message ; redescendre tout en bas le
-   * réactive. (Le défilement fait par afterRenderEffect déclenche aussi
-   * cet événement, mais il remet la même valeur : aucun rebond.)
+   * Défilement de la liste : remonter lire l'historique coupe le suivi
+   * du dernier message ; redescendre tout en bas le réactive.
+   *
+   * Piège corrigé : à l'arrivée dans le salon, les images qui
+   * finissent de charger agrandissent le fil et déclenchent aussi cet
+   * événement, alors que l'utilisateur n'a rien touché — on se
+   * retrouvait au milieu du tchat, suivi coupé. Pendant la phase
+   * d'arrivée (initialScroll), seul un vrai geste de l'utilisateur
+   * vers le haut coupe le suivi ; sinon on recolle en bas.
    */
   onMessagesScroll(): void {
     const list = this.messagesList?.nativeElement;
     if (!list) return;
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 150;
-    this.stickToBottom.set(nearBottom);
+    if (nearBottom) {
+      this.stickToBottom.set(true);
+      return;
+    }
+    const userGesture = Date.now() - this.userScrollGestureAt < 1500;
+    if (this.initialScroll && !userGesture) {
+      this.stickToBottom.set(true);
+      this.scrollToBottom();
+      return;
+    }
+    this.initialScroll = false;
+    this.stickToBottom.set(false);
   }
 
   /**

@@ -18,8 +18,12 @@
   <meta property="og:site_name" content="TalkBox" />
   <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#0b0b10" />
-  <link rel="icon" type="image/svg+xml" href="logo.svg" />
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <!-- Favicon : le logo T.B. Pas de favicon.ico à côté : c'était
+       l'icône Angular par défaut, et le navigateur la préférait au
+       logo dans l'onglet. Le ?v= force le navigateur à oublier
+       l'ancienne icône mise en cache. -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=tb" sizes="any" />
+  <link rel="apple-touch-icon" href="favicon.svg?v=tb" />
 </head>
 <body>
   <app-root></app-root>

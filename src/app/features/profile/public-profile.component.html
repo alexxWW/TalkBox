@@ -1,0 +1,79 @@
+<button
+  type="button"
+  class="public-profile-backdrop"
+  (click)="close.emit()"
+  aria-label="Fermer le profil"
+  tabindex="-1"
+></button>
+
+<div class="public-profile" role="dialog" aria-label="Profil de {{ member.pseudo }}">
+  <div class="public-profile-head">
+    <img
+      *ngIf="member.avatar; else publicInitials"
+      class="public-avatar"
+      [src]="member.avatar"
+      alt="Avatar de {{ member.pseudo }}"
+    />
+    <ng-template #publicInitials>
+      <span
+        class="public-avatar initials"
+        [style.background]="memberColor()"
+        [style.color]="initialsFg(memberColor())"
+        >{{ initials(member.pseudo) }}</span
+      >
+    </ng-template>
+    <div class="public-id">
+      <strong [style.color]="memberColor()">{{ member.pseudo }}</strong>
+      <span class="public-age" *ngIf="member.age; else ageUnknown">{{ member.age }} ans</span>
+      <ng-template #ageUnknown>
+        <span class="public-age">Âge non renseigné</span>
+      </ng-template>
+    </div>
+    <button
+      type="button"
+      class="close-public-profile"
+      (click)="close.emit()"
+      aria-label="Fermer le profil"
+    >
+      ✕
+    </button>
+  </div>
+
+  <div class="public-favorites">
+    <span class="field-label">Films préférés</span>
+    <div class="favorites-list" *ngIf="member.favoriteMovies?.length; else noMovies">
+      <a
+        class="favorite-card"
+        *ngFor="let fav of member.favoriteMovies"
+        [href]="fav.url"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="fav.title + ' — voir sur TMDB'"
+      >
+        <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
+        <span>{{ fav.title }}</span>
+      </a>
+    </div>
+    <ng-template #noMovies>
+      <p class="empty-favorites">Aucun film préféré pour l'instant.</p>
+    </ng-template>
+
+    <span class="field-label">Séries préférées</span>
+    <div class="favorites-list" *ngIf="member.favoriteSeries?.length; else noSeries">
+      <a
+        class="favorite-card"
+        *ngFor="let fav of member.favoriteSeries"
+        [href]="fav.url"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="fav.title + ' — voir sur TMDB'"
+      >
+        <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
+        <span>{{ fav.title }}</span>
+      </a>
+    </div>
+    <ng-template #noSeries>
+      <p class="empty-favorites">Aucune série préférée pour l'instant.</p>
+    </ng-template>
+  </div>
+</div>

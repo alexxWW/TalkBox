@@ -55,8 +55,27 @@
 }
 .members-panel .drawer-head { display: flex; align-items: center; }
 .members { list-style: none; padding: 0; margin: 0; }
-.member { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; font-size: 0.9rem; min-width: 0; }
-.member span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member { font-size: 0.9rem; min-width: 0; }
+/* Un connecté est cliquable : son profil public s'ouvre (âge, favoris).
+   Un membre hors ligne ne l'est pas. */
+.member-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.member-btn:not(:disabled) { cursor: pointer; }
+.member-btn:not(:disabled):hover { background: #26262f; }
+.member-btn:disabled { cursor: default; opacity: 0.75; }
+.member .member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member img, .member .initials { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: auto; flex: none; }
 .dot.off { background: #52525b; }
@@ -116,8 +135,14 @@
   white-space: nowrap;
 }
 
-/* Seule cette zone défile : le compositeur reste toujours visible en bas. */
-.messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.9rem; }
+/* Seule cette zone défile : le compositeur reste toujours visible en bas.
+   overflow-anchor: none — sans ça, le navigateur « ancre » le défilement
+   sur un message visible quand les images finissent de charger, ce qui
+   nous laissait au milieu du tchat à la connexion au lieu du bas. */
+.messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; overflow-anchor: none; padding: 0.75rem; }
+/* Contenu du fil : sa hauteur est observée (ResizeObserver) pour
+   recoller en bas dès qu'elle grandit pendant le chargement. */
+.messages-inner { display: flex; flex-direction: column; gap: 0.9rem; min-height: 100%; }
 /* Barre de défilement assortie au thème sombre de l'app : fine, noire,
    sans la barre claire par défaut du navigateur. */
 .messages, .members-panel {
@@ -139,6 +164,29 @@
    restreint à l'avatar : un « .message img » générique s'appliquait
    aussi aux GIF et les affichait en vignette ronde de 32 px. */
 .message img.avatar, .message .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
+/* Avatar et pseudo de l'auteur : cliquables quand il est connecté,
+   pour ouvrir son profil public. Boutons sans apparence de bouton. */
+.author-btn {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  flex: none;
+  border-radius: 50%;
+}
+.author-btn:not(:disabled) { cursor: pointer; }
+.author-btn:disabled { cursor: default; }
+.author-name {
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  font-weight: 700;
+  font-size: inherit;
+}
+.author-name:not(:disabled) { cursor: pointer; }
+.author-name:not(:disabled):hover { text-decoration: underline; }
+.author-name:disabled { cursor: default; }
 .message .body { background: #17171f; border: 1px solid #2a2a35; border-radius: 0.75rem; padding: 0.6rem 0.8rem; min-width: 0; max-width: 100%; }
 .message .meta { font-size: 0.75rem; color: #a1a1aa; margin-bottom: 0.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .message p { margin: 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }

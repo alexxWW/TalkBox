@@ -6,25 +6,49 @@
       </button>
     </header>
 
-    <div class="messages" #messagesList (scroll)="onMessagesScroll()">
+    <div
+      class="messages"
+      #messagesList
+      (scroll)="onMessagesScroll()"
+      (wheel)="onUserScrollGesture()"
+      (touchmove)="onUserScrollGesture()"
+      (pointerdown)="onUserScrollGesture()"
+    >
+      <div class="messages-inner" #messagesInner>
       <p class="empty" *ngIf="messages().length === 0">
         Aucun message pour l'instant. Sois le premier à écrire !
       </p>
       <ng-container *ngFor="let group of messageGroups()">
         <div class="day-separator"><span>{{ group.label }}</span></div>
         <article class="message" *ngFor="let message of group.messages" [class.pending]="message.pending">
-        <img class="avatar" *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
-        <ng-template #msgInitials>
-          <span
-            class="initials"
-            [style.background]="messageColor(message)"
-            [style.color]="initialsFg(messageColor(message))"
-            >{{ initials(message.authorPseudo) }}</span
-          >
-        </ng-template>
+        <button
+          type="button"
+          class="author-btn"
+          [disabled]="!isAuthorOnline(message)"
+          (click)="openAuthorProfile(message)"
+          [attr.aria-label]="'Voir le profil de ' + message.authorPseudo"
+          [title]="isAuthorOnline(message) ? 'Voir le profil de ' + message.authorPseudo : ''"
+        >
+          <img class="avatar" *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
+          <ng-template #msgInitials>
+            <span
+              class="initials"
+              [style.background]="messageColor(message)"
+              [style.color]="initialsFg(messageColor(message))"
+              >{{ initials(message.authorPseudo) }}</span
+            >
+          </ng-template>
+        </button>
         <div class="body">
           <div class="meta">
-            <strong [style.color]="messageColor(message)">{{ message.authorPseudo }}</strong>
+            <button
+              type="button"
+              class="author-name"
+              [disabled]="!isAuthorOnline(message)"
+              (click)="openAuthorProfile(message)"
+              [style.color]="messageColor(message)"
+              [title]="isAuthorOnline(message) ? 'Voir le profil de ' + message.authorPseudo : ''"
+            >{{ message.authorPseudo }}</button>
           </div>
           <p *ngIf="message.text" [innerHTML]="renderMessage(message)"></p>
           <img
@@ -46,7 +70,7 @@
               rel="noopener"
               [attr.aria-label]="item.title + ' — voir sur TMDB'"
             >
-              <img [src]="item.posterUrl" [alt]="'Jaquette de ' + item.title" loading="lazy" />
+              <img [src]="item.posterUrl" [alt]="'Jaquette de ' + item.title" loading="lazy" (load)="onMediaLoad()" />
               <span>{{ item.title }}</span>
             </a>
           </div>
@@ -54,6 +78,7 @@
         </div>
         </article>
       </ng-container>
+      </div>
     </div>
 
     <div class="composer-wrap">
@@ -130,17 +155,26 @@
     </div>
     <ul class="members">
       <li *ngFor="let member of members()" class="member">
-        <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
-        <ng-template #memberInitials>
-          <span
-            class="initials"
-            [style.background]="memberColor(member)"
-            [style.color]="initialsFg(memberColor(member))"
-            >{{ initials(member.pseudo) }}</span
-          >
-        </ng-template>
-        <span class="member-name" [style.color]="memberColor(member)">{{ member.pseudo }}</span>
-        <span class="dot" [class.off]="!isOnline(member)"></span>
+        <button
+          type="button"
+          class="member-btn"
+          [disabled]="!isOnline(member)"
+          (click)="openProfile(member)"
+          [attr.aria-label]="'Voir le profil de ' + member.pseudo"
+          [title]="isOnline(member) ? 'Voir le profil de ' + member.pseudo : ''"
+        >
+          <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
+          <ng-template #memberInitials>
+            <span
+              class="initials"
+              [style.background]="memberColor(member)"
+              [style.color]="initialsFg(memberColor(member))"
+              >{{ initials(member.pseudo) }}</span
+            >
+          </ng-template>
+          <span class="member-name" [style.color]="memberColor(member)">{{ member.pseudo }}</span>
+          <span class="dot" [class.off]="!isOnline(member)"></span>
+        </button>
       </li>
     </ul>
   </aside>
@@ -153,4 +187,11 @@
     aria-label="Fermer le panneau des membres"
     tabindex="-1"
   ></button>
+
+  <!-- Profil public d'un connecté : âge et favoris, jamais l'e-mail. -->
+  <app-public-profile
+    *ngIf="selectedMember() as member"
+    [member]="member"
+    (close)="closeProfile()"
+  ></app-public-profile>
 </div>
