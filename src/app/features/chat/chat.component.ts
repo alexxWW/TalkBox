@@ -350,12 +350,13 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Ouvre le profil public d'un utilisateur connecté (âge, films et
-   * séries préférés — jamais l'e-mail). Depuis la liste des connectés
-   * ou en cliquant l'avatar / le pseudo de l'auteur d'un message.
+   * Ouvre le profil d'un utilisateur, connecté ou déconnecté (âge,
+   * films et séries préférés — jamais l'e-mail d'un autre ; le sien
+   * est modifiable). Depuis la liste des membres ou en cliquant
+   * l'avatar / le pseudo de l'auteur d'un message.
    */
   openProfile(member: UserProfile): void {
-    if (!member.uid || !this.isOnline(member)) return;
+    if (!member.uid) return;
     this.selectedMemberUid.set(member.uid);
   }
 
@@ -365,10 +366,9 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     if (author) this.openProfile(author);
   }
 
-  /** L'auteur de ce message est-il connecté (profil consultable) ? */
-  isAuthorOnline(message: ChatMessage): boolean {
-    const author = this.members().find((m) => m.uid === message.authorId);
-    return !!author && this.isOnline(author);
+  /** L'auteur de ce message a-t-il un profil consultable (membre connu) ? */
+  hasAuthorProfile(message: ChatMessage): boolean {
+    return this.members().some((m) => m.uid === message.authorId);
   }
 
   closeProfile(): void {

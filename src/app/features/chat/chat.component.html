@@ -24,10 +24,10 @@
         <button
           type="button"
           class="author-btn"
-          [disabled]="!isAuthorOnline(message)"
+          [disabled]="!hasAuthorProfile(message)"
           (click)="openAuthorProfile(message)"
           [attr.aria-label]="'Voir le profil de ' + message.authorPseudo"
-          [title]="isAuthorOnline(message) ? 'Voir le profil de ' + message.authorPseudo : ''"
+          [title]="'Voir le profil de ' + message.authorPseudo"
         >
           <img class="avatar" *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
           <ng-template #msgInitials>
@@ -44,10 +44,10 @@
             <button
               type="button"
               class="author-name"
-              [disabled]="!isAuthorOnline(message)"
+              [disabled]="!hasAuthorProfile(message)"
               (click)="openAuthorProfile(message)"
               [style.color]="messageColor(message)"
-              [title]="isAuthorOnline(message) ? 'Voir le profil de ' + message.authorPseudo : ''"
+              [title]="'Voir le profil de ' + message.authorPseudo"
             >{{ message.authorPseudo }}</button>
           </div>
           <p *ngIf="message.text" [innerHTML]="renderMessage(message)"></p>
@@ -158,10 +158,10 @@
         <button
           type="button"
           class="member-btn"
-          [disabled]="!isOnline(member)"
+          [class.offline]="!isOnline(member)"
           (click)="openProfile(member)"
           [attr.aria-label]="'Voir le profil de ' + member.pseudo"
-          [title]="isOnline(member) ? 'Voir le profil de ' + member.pseudo : ''"
+          [title]="'Voir le profil de ' + member.pseudo"
         >
           <img *ngIf="member.avatar; else memberInitials" [src]="member.avatar" alt="" />
           <ng-template #memberInitials>
@@ -188,7 +188,7 @@
     tabindex="-1"
   ></button>
 
-  <!-- Profil d'un connecté : le sien est modifiable (âge, favoris,
+  <!-- Profil d'un membre, connecté ou déconnecté : le sien est modifiable (âge, favoris,
        e-mail visible par lui seul), celui d'un autre est en lecture
        seule (âge et favoris, jamais l'e-mail). -->
   <app-public-profile

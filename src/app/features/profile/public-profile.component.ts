@@ -5,7 +5,7 @@ import { displayColor, initialsTextColor } from '../../core/user-color';
 import { UpdateProfileComponent } from './update-profile.component';
 
 /**
- * Profil d'un utilisateur connecté, ouvert depuis la liste des
+ * Profil d'un membre, connecté ou déconnecté, ouvert depuis la liste des
  * connectés ou depuis l'auteur d'un message.
  *
  * - Son propre profil (`isOwn`) : modifiable comme avant — âge,

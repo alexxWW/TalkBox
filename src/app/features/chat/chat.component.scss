@@ -56,8 +56,8 @@
 .members-panel .drawer-head { display: flex; align-items: center; }
 .members { list-style: none; padding: 0; margin: 0; }
 .member { font-size: 0.9rem; min-width: 0; }
-/* Un connecté est cliquable : son profil public s'ouvre (âge, favoris).
-   Un membre hors ligne ne l'est pas. */
+/* Tout membre est cliquable, connecté ou déconnecté : son profil
+   s'ouvre (âge, favoris). Un membre hors ligne est juste estompé. */
 .member-btn {
   display: flex;
   align-items: center;
@@ -72,9 +72,9 @@
   color: inherit;
   text-align: left;
 }
-.member-btn:not(:disabled) { cursor: pointer; }
-.member-btn:not(:disabled):hover { background: #26262f; }
-.member-btn:disabled { cursor: default; opacity: 0.75; }
+.member-btn { cursor: pointer; }
+.member-btn:hover { background: #26262f; }
+.member-btn.offline { opacity: 0.75; }
 .member .member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member img, .member .initials { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: auto; flex: none; }
