@@ -188,10 +188,14 @@
     tabindex="-1"
   ></button>
 
-  <!-- Profil public d'un connecté : âge et favoris, jamais l'e-mail. -->
+  <!-- Profil d'un connecté : le sien est modifiable (âge, favoris,
+       e-mail visible par lui seul), celui d'un autre est en lecture
+       seule (âge et favoris, jamais l'e-mail). -->
   <app-public-profile
     *ngIf="selectedMember() as member"
     [member]="member"
+    [isOwn]="selectedIsOwn()"
     (close)="closeProfile()"
+    (profileUpdated)="onOwnProfileUpdated($event)"
   ></app-public-profile>
 </div>

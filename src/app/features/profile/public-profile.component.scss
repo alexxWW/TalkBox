@@ -62,6 +62,14 @@
 .public-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .public-id strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .public-age { font-size: 0.85rem; color: #a1a1aa; }
+/* Adresse e-mail : affichée uniquement sur son propre profil. */
+.public-email {
+  font-size: 0.8rem;
+  color: #a1a1aa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .close-public-profile {
   min-height: 44px;
   padding: 0.5rem 0.75rem;

@@ -23,9 +23,11 @@ import { UserService } from '../../core/services/user.service';
 type FavoriteKind = 'movies' | 'series';
 
 /**
- * Formulaire de mise à jour du profil : âge (facultatif, 13–120 ans) et
- * changement d'avatar. Utilisé dans le menu profil, nulle part ailleurs :
- * il n'y a qu'un seul endroit pour modifier son profil.
+ * Formulaire de mise à jour du profil : âge (facultatif, 13–120 ans),
+ * changement d'avatar et favoris. Utilisé dans le menu profil de
+ * l'en-tête et dans la fenêtre profil quand on ouvre son propre
+ * profil depuis la liste des connectés — jamais pour un autre
+ * utilisateur, dont le profil reste en lecture seule.
  *
  * Changement d'avatar : la nouvelle photo est compressée en JPEG 256 px,
  * puis UserService.updateProfile() écrase le champ Firestore

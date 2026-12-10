@@ -6,7 +6,11 @@
   tabindex="-1"
 ></button>
 
-<div class="public-profile" role="dialog" aria-label="Profil de {{ member.pseudo }}">
+<div
+  class="public-profile"
+  role="dialog"
+  [attr.aria-label]="isOwn ? 'Mon profil' : 'Profil de ' + member.pseudo"
+>
   <div class="public-profile-head">
     <img
       *ngIf="member.avatar; else publicInitials"
@@ -24,10 +28,10 @@
     </ng-template>
     <div class="public-id">
       <strong [style.color]="memberColor()">{{ member.pseudo }}</strong>
-      <span class="public-age" *ngIf="member.age; else ageUnknown">{{ member.age }} ans</span>
-      <ng-template #ageUnknown>
-        <span class="public-age">Âge non renseigné</span>
-      </ng-template>
+      <!-- Son adresse e-mail : uniquement sur son propre profil. -->
+      <span class="public-email" *ngIf="isOwn">{{ member.email }}</span>
+      <span class="public-age" *ngIf="!isOwn && member.age">{{ member.age }} ans</span>
+      <span class="public-age" *ngIf="!isOwn && !member.age">Âge non renseigné</span>
     </div>
     <button
       type="button"
@@ -39,41 +43,56 @@
     </button>
   </div>
 
-  <div class="public-favorites">
-    <span class="field-label">Films préférés</span>
-    <div class="favorites-list" *ngIf="member.favoriteMovies?.length; else noMovies">
-      <a
-        class="favorite-card"
-        *ngFor="let fav of member.favoriteMovies"
-        [href]="fav.url"
-        target="_blank"
-        rel="noopener"
-        [attr.aria-label]="fav.title + ' — voir sur TMDB'"
-      >
-        <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
-        <span>{{ fav.title }}</span>
-      </a>
-    </div>
-    <ng-template #noMovies>
-      <p class="empty-favorites">Aucun film préféré pour l'instant.</p>
-    </ng-template>
+  <!-- Son propre profil : âge, photo et favoris modifiables, comme avant. -->
+  <app-update-profile
+    *ngIf="isOwn; else readOnlyProfile"
+    [profile]="member"
+    (saved)="onSaved($event)"
+  />
 
-    <span class="field-label">Séries préférées</span>
-    <div class="favorites-list" *ngIf="member.favoriteSeries?.length; else noSeries">
-      <a
-        class="favorite-card"
-        *ngFor="let fav of member.favoriteSeries"
-        [href]="fav.url"
-        target="_blank"
-        rel="noopener"
-        [attr.aria-label]="fav.title + ' — voir sur TMDB'"
-      >
-        <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
-        <span>{{ fav.title }}</span>
-      </a>
+  <!-- Profil d'un autre connecté : âge et favoris, en lecture seule. -->
+  <ng-template #readOnlyProfile>
+    <div class="public-favorites" *ngIf="hasFavorites; else noFavorites">
+      <span class="field-label">Films préférés</span>
+      <div class="favorites-list" *ngIf="member.favoriteMovies?.length; else noMovies">
+        <a
+          class="favorite-card"
+          *ngFor="let fav of member.favoriteMovies"
+          [href]="fav.url"
+          target="_blank"
+          rel="noopener"
+          [attr.aria-label]="fav.title + ' — voir sur TMDB'"
+        >
+          <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
+          <span>{{ fav.title }}</span>
+        </a>
+      </div>
+      <ng-template #noMovies>
+        <p class="empty-favorites">Cet utilisateur n'a pas encore renseigné ses films préférés.</p>
+      </ng-template>
+
+      <span class="field-label">Séries préférées</span>
+      <div class="favorites-list" *ngIf="member.favoriteSeries?.length; else noSeries">
+        <a
+          class="favorite-card"
+          *ngFor="let fav of member.favoriteSeries"
+          [href]="fav.url"
+          target="_blank"
+          rel="noopener"
+          [attr.aria-label]="fav.title + ' — voir sur TMDB'"
+        >
+          <img [src]="fav.posterUrl" [alt]="'Jaquette de ' + fav.title" loading="lazy" />
+          <span>{{ fav.title }}</span>
+        </a>
+      </div>
+      <ng-template #noSeries>
+        <p class="empty-favorites">Cet utilisateur n'a pas encore renseigné ses séries préférées.</p>
+      </ng-template>
     </div>
-    <ng-template #noSeries>
-      <p class="empty-favorites">Aucune série préférée pour l'instant.</p>
+    <ng-template #noFavorites>
+      <p class="empty-favorites">
+        Cet utilisateur n'a pas encore renseigné ses films et séries préférés.
+      </p>
     </ng-template>
-  </div>
+  </ng-template>
 </div>

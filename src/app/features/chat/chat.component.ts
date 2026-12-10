@@ -68,6 +68,14 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     () => this.members().find((m) => m.uid === this.selectedMemberUid()) ?? null,
   );
 
+  /** Identifiant de l'utilisateur connecté (pour reconnaître son propre profil). */
+  private currentUid = signal<string | null>(null);
+
+  /** Le profil ouvert est-il celui de l'utilisateur connecté ? */
+  selectedIsOwn = computed(
+    () => !!this.selectedMemberUid() && this.selectedMemberUid() === this.currentUid(),
+  );
+
   /**
    * Faut-il suivre le dernier message ? Oui au départ, oui quand
    * l'utilisateur était déjà en bas, non quand il remonte lire
@@ -240,6 +248,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     );
     this.subscriptions.add(
       this.authService.currentUser$.subscribe(async (user) => {
+        this.currentUid.set(user?.uid ?? null);
         if (!user) {
           this.chatService.unsubscribe();
           await this.router.navigate(['/auth']);
@@ -364,6 +373,11 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
 
   closeProfile(): void {
     this.selectedMemberUid.set(null);
+  }
+
+  /** Profil personnel enregistré depuis la fenêtre profil : on garde la copie locale à jour. */
+  onOwnProfileUpdated(updated: UserProfile): void {
+    this.currentUserProfile = updated;
   }
 
   async send(): Promise<void> {
