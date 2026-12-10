@@ -135,7 +135,10 @@
 .message { display: flex; gap: 0.5rem; }
 /* Message optimiste, en attente de confirmation serveur : légèrement estompé. */
 .message.pending { opacity: 0.65; }
-.message img, .message .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
+/* Avatar de l'auteur du message. Le sélecteur est volontairement
+   restreint à l'avatar : un « .message img » générique s'appliquait
+   aussi aux GIF et les affichait en vignette ronde de 32 px. */
+.message img.avatar, .message .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
 .message .body { background: #17171f; border: 1px solid #2a2a35; border-radius: 0.75rem; padding: 0.6rem 0.8rem; min-width: 0; max-width: 100%; }
 .message .meta { font-size: 0.75rem; color: #a1a1aa; margin-bottom: 0.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .message p { margin: 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
@@ -338,7 +341,7 @@
   .room-header { padding: 0.5rem 1rem; }
   .messages { padding: 1rem; }
   .message { gap: 0.6rem; }
-  .message img, .message .initials { width: 40px; height: 40px; }
+  .message img.avatar, .message .initials { width: 40px; height: 40px; }
   .composer button { padding: 0.75rem 1.25rem; }
 }
 

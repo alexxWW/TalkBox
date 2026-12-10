@@ -13,7 +13,7 @@
       <ng-container *ngFor="let group of messageGroups()">
         <div class="day-separator"><span>{{ group.label }}</span></div>
         <article class="message" *ngFor="let message of group.messages" [class.pending]="message.pending">
-        <img *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
+        <img class="avatar" *ngIf="message.authorAvatar; else msgInitials" [src]="message.authorAvatar" alt="" />
         <ng-template #msgInitials>
           <span
             class="initials"
