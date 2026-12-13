@@ -1,42 +1,41 @@
-<section class="auth-card">
-  <h2>Bienvenue au cinéma</h2>
+<div class="auth-shell">
+  <section class="auth-intro" aria-labelledby="welcome-title">
+    <span class="eyebrow"><span aria-hidden="true"></span> Le salon cinéma</span>
+    <h1 id="welcome-title">La séance<br /> continue <em>ici.</em></h1>
+    <p>Un film qui t’a marqué ? Une série à recommander ? Viens en parler avec les autres cinéphiles.</p>
+    <div class="film-strip" aria-hidden="true">
+      <span></span><span class="film-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span></span>
+    </div>
+  </section>
 
-  <div class="tabs" role="tablist">
-    <button type="button" [class.active]="mode === 'signup'" (click)="setMode('signup')">
-      Inscription
-    </button>
-    <button type="button" [class.active]="mode === 'login'" (click)="setMode('login')">
-      Connexion
-    </button>
-  </div>
+  <section class="auth-card" aria-labelledby="auth-title">
+    <h2 id="auth-title">{{ mode === 'signup' ? 'Crée ton compte' : 'Heureux de te revoir' }}</h2>
+    <p class="form-intro">{{ mode === 'signup' ? 'Choisis ton pseudo pour rejoindre la discussion.' : 'Connecte-toi pour retrouver le salon.' }}</p>
 
-  <form (ngSubmit)="submit()">
-    <label *ngIf="mode === 'signup'">
-      Pseudo
-      <input type="text" [(ngModel)]="pseudo" name="pseudo" placeholder="Ton pseudo" autocomplete="nickname" />
-    </label>
+    <div class="tabs" role="group" aria-label="Mode d’accès">
+      <button type="button" [class.active]="mode === 'signup'" [attr.aria-pressed]="mode === 'signup'" (click)="setMode('signup')">Inscription</button>
+      <button type="button" [class.active]="mode === 'login'" [attr.aria-pressed]="mode === 'login'" (click)="setMode('login')">Connexion</button>
+    </div>
 
-    <label>
-      E-mail
-      <input type="email" [(ngModel)]="email" name="email" placeholder="toi@exemple.fr" autocomplete="email" required />
-    </label>
-
-    <label>
-      Mot de passe (6 caractères minimum)
-      <input
-        type="password"
-        [(ngModel)]="password"
-        name="password"
-        placeholder="••••••••"
-        [autocomplete]="mode === 'signup' ? 'new-password' : 'current-password'"
-        required
-      />
-    </label>
-
-    <button class="primary" type="submit" [disabled]="loading()">
-      {{ loading() ? 'Chargement…' : mode === 'signup' ? "Créer mon compte et entrer" : 'Se connecter et entrer' }}
-    </button>
-  </form>
-
-  <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
-</section>
+    <form (ngSubmit)="submit()">
+      <label *ngIf="mode === 'signup'">
+        <span>Pseudo</span>
+        <input type="text" [(ngModel)]="pseudo" name="pseudo" placeholder="Ton pseudo" autocomplete="nickname" />
+      </label>
+      <label>
+        <span>E-mail</span>
+        <input type="email" [(ngModel)]="email" name="email" placeholder="toi@exemple.fr" autocomplete="email" required />
+      </label>
+      <label>
+        <span>Mot de passe</span>
+        <input type="password" [(ngModel)]="password" name="password" placeholder="••••••••" [autocomplete]="mode === 'signup' ? 'new-password' : 'current-password'" [attr.aria-describedby]="mode === 'signup' ? 'password-hint' : null" required />
+        <small *ngIf="mode === 'signup'" id="password-hint">6 caractères minimum</small>
+      </label>
+      <button class="primary" type="submit" [disabled]="loading()">
+        <span>{{ loading() ? 'Chargement…' : mode === 'signup' ? 'Créer mon compte' : 'Se connecter' }}</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
+    </form>
+    <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
+  </section>
+</div>

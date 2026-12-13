@@ -1,120 +1,16 @@
-/* Barre supérieure TalkBox — très simple : logo à gauche, avatar à droite.
-   Pas de navigation, pas de slogan : rien ne peut pousser l'avatar hors
-   de l'écran ni le rendre inaccessible. */
-/* L'hôte ne doit pas rétrécir dans la colonne flex de l'app (la règle
-   « app-header » dans app.scss ne s'appliquait jamais, voir app.scss). */
-:host {
-  display: block;
-  flex: none;
-}
-
+:host { display:block; flex:none; }
 .topbar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  padding-top: max(0.6rem, env(safe-area-inset-top));
-  padding-left: max(0.75rem, env(safe-area-inset-left));
-  padding-right: max(0.75rem, env(safe-area-inset-right));
-  background: #14141c;
-  border-bottom: 2px solid #e50914;
-  position: relative;
-  z-index: 50;
+  position:relative; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+  padding:max(.53rem,env(safe-area-inset-top)) max(clamp(.8rem,3vw,2rem),env(safe-area-inset-right)) .53rem max(clamp(.8rem,3vw,2rem),env(safe-area-inset-left));
+  border-bottom:1px solid var(--border); background:var(--surface);
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  line-height: 0;
-  padding: 0;
-  border-radius: 0.75rem;
-  text-decoration: none;
-  flex: none;
-}
-.brand .logo {
-  width: 40px;
-  height: 40px;
-  display: block;
-}
-/* Nom de l'app centré dans la barre du haut, comme le T.B : lettres
-   noires avec un fin liseret rouge. Sans le contour, le texte reste
-   blanc (lisible). */
-.wordmark {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-family: 'Arial Black', Arial, sans-serif;
-  font-size: 1.3rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: #f4f4f5;
-  white-space: nowrap;
-  pointer-events: none;
-}
-@supports (-webkit-text-stroke: 1px #e50914) {
-  .wordmark {
-    color: #000;
-    -webkit-text-stroke: 1px #e50914;
-    paint-order: stroke fill;
-  }
-}
-
-/* --- Avatar en haut à droite --- */
-.header-user {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: none;
-  margin-left: auto;
-}
-.avatar-btn {
-  min-height: 0;
-  padding: 0;
-  border: 2px solid #f5c518;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  line-height: 0;
-  position: relative;
-  z-index: 62;
-}
-.avatar-btn .avatar-img,
-.avatar-btn .avatar-guest {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 0.9rem;
-  flex: none;
-}
-/* Pas d'avatar du tout : petite pastille blanche neutre avec silhouette. */
-.avatar-btn .avatar-guest {
-  background: #f4f4f5;
-  color: #52525b;
-}
-
-/* Tablette : 640–1024px */
-@media (min-width: 640px) {
-  .topbar { gap: 1rem; padding: 0.75rem 1rem; }
-  .brand .logo { width: 48px; height: 48px; }
-  .wordmark { font-size: 1.5rem; }
-}
-
-/* Desktop : > 1024px */
-@media (min-width: 1024px) {
-  .brand .logo { width: 56px; height: 56px; }
-  .avatar-btn .avatar-img,
-  .avatar-btn .avatar-guest {
-    width: 44px;
-    height: 44px;
-  }
-}
+.topbar::after { content:''; position:absolute; inset:auto 0 -1px; height:1px; background:linear-gradient(90deg,transparent 0%,var(--red) 50%,transparent 100%); pointer-events:none; opacity:.72; }
+.brand { display:inline-flex; align-items:center; gap:.6rem; min-width:44px; min-height:44px; padding:.16rem; border-radius:.7rem; text-decoration:none; }
+.logo { display:block; width:clamp(36px,4vw,43px); height:auto; aspect-ratio:1; }
+.wordmark { color:var(--text); font-size:clamp(1.12rem,2.1vw,1.4rem); font-weight:850; letter-spacing:-.045em; line-height:1; }
+.wordmark em { color:var(--gold); font-style:normal; }
+.header-user { position:relative; display:flex; align-items:center; flex:none; margin-left:auto; }
+.avatar-btn { position:relative; z-index:62; display:grid; place-items:center; width:44px; height:44px; min-height:44px; padding:2px; border:1px solid color-mix(in srgb,var(--gold) 48%,var(--border)); border-radius:50%; background:var(--bg); line-height:0; }
+.avatar-btn:hover,.avatar-btn[aria-expanded='true'] { border-color:var(--gold); }
+.avatar-btn .avatar-img,.avatar-btn .avatar-guest { display:grid; place-items:center; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.avatar-guest { background:var(--surface); color:var(--muted); }

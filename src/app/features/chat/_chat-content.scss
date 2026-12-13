@@ -1,0 +1,18 @@
+.chat-layout {
+.message-gif { display:block; max-width:100%; max-height:24rem; width:auto; height:auto; border-radius:.55rem; margin-top:.5rem; }
+.tmdb-cards { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.55rem; }
+.tmdb-card { width:88px; text-decoration:none; color:var(--text); }
+.tmdb-card img { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border:1px solid var(--border); border-radius:.55rem; background:var(--bg); }
+.tmdb-card span { display:block; font-size:.72rem; margin-top:.25rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.message .body ::ng-deep .mention { color:color-mix(in srgb,var(--red) 65%,var(--text)); font-weight:700; }
+.message .body ::ng-deep .hashtag { color:var(--gold); font-weight:700; }
+.mention-suggestions,.hashtag-suggestions { position:absolute; left:clamp(.55rem,2.4vw,2rem); right:clamp(.55rem,2.4vw,2rem); bottom:100%; z-index:20; max-width:58rem; margin:0 auto .5rem; padding:.25rem; overflow:auto; max-height:min(19rem,44dvh); border:1px solid var(--border); border-radius:.75rem; background:var(--surface); box-shadow:0 -8px 24px #0008; }
+.mention-suggestions button,.hashtag-suggestions button { display:flex; align-items:center; gap:.55rem; width:100%; padding:.45rem .6rem; border:0; border-radius:.5rem; color:var(--text); background:transparent; text-align:left; }
+.mention-suggestions button:hover,.hashtag-suggestions button:hover { background:var(--border); }
+.hashtag-suggestions img.poster { width:26px; height:37px; border-radius:.2rem; object-fit:cover; flex:none; }
+.suggestion-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.suggestion-year,.suggestion-kind { color:var(--muted); font-size:.72rem; flex:none; }
+.suggestion-kind { color:var(--gold); }
+.message .body .mention { color:color-mix(in srgb,var(--red) 65%,var(--text)); font-weight:700; }
+.message .body .hashtag { color:var(--gold); font-weight:700; }
+}

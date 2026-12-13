@@ -1,401 +1,79 @@
-/* Chat TalkBox — mobile-first, une seule salle pour le moment.
-   Breakpoints : mobile < 640px, tablette 640–1024px, desktop > 1024px.
-   Mobile / tablette : une seule colonne, membres en tiroir.
-   Desktop : salle au centre (max 1280px), membres à droite. */
-
-/* L'hôte du composant est le maillon qui manquait à la chaîne flex :
-   la règle « main app-chat » dans app.scss ne s'appliquait jamais, car
-   l'encapsulation d'Angular ne donne pas à l'hôte du composant routé
-   l'attribut de AppComponent. Sans elle, la salle grandissait avec les
-   messages, la liste n'avait plus de hauteur limitée, ne pouvait pas
-   défiler du tout (ni à la main, ni toute seule) et les nouveaux
-   messages sortaient de la fenêtre, inaccessibles. */
-:host {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+:host { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.chat-layout { display:flex; flex:1; min-height:0; width:100%; }
+.room { position:relative; display:flex; flex-direction:column; min-width:0; min-height:0; flex:1; }
+.room-header { flex:none; display:flex; align-items:center; gap:.6rem; border-bottom:1px solid var(--border); padding:.55rem max(clamp(.75rem,2.7vw,2rem),env(safe-area-inset-left)); background:var(--surface); }
+.room-ident { display:flex; align-items:center; gap:.65rem; min-width:0; }
+.room-icon,.empty-icon { display:grid; place-items:center; flex:none; width:2.5rem; height:2.5rem; border-radius:.7rem; color:var(--gold); border:1px solid color-mix(in srgb,var(--gold) 27%,var(--border)); background:color-mix(in srgb,var(--gold) 6%,var(--bg)); }
+.room-header h1 { margin:0; font-size:clamp(.98rem,2vw,1.2rem); line-height:1.2; letter-spacing:-.025em; }
+.room-header p { margin:.16rem 0 0; color:var(--muted); font-size:.72rem; line-height:1.2; }
+.members-btn,.close-drawer { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; padding:.4rem .62rem; border:1px solid var(--border); border-radius:.65rem; background:var(--bg); color:var(--text); white-space:nowrap; font-size:.76rem; }
+.members-btn { flex:none; margin-left:auto; }
+.members-btn:hover,.close-drawer:hover { border-color:var(--gold); }
+.members-panel { background:var(--surface); border-left:1px solid var(--border); padding:1rem; overflow:auto; }
+.drawer-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding-bottom:.75rem; margin-bottom:.55rem; border-bottom:1px solid var(--border); }
+.drawer-head h2 { margin:0; color:var(--text); font-size:1rem; letter-spacing:-.02em; }
+.drawer-head p { margin:.18rem 0 0; color:var(--muted); font-size:.75rem; }
+.close-drawer { min-width:44px; font-size:1.2rem; }
+.members { list-style:none; margin:0; padding:0; }
+.member-btn { display:flex; align-items:center; gap:.6rem; width:100%; min-width:0; padding:.34rem .45rem; border:0; border-radius:.6rem; background:transparent; color:inherit; text-align:left; font-size:.9rem; }
+.member-btn:hover,.mention-suggestions button.active,.hashtag-suggestions button.active { background:color-mix(in srgb,var(--border) 80%,var(--surface)); }
+.member-btn.offline { opacity:.78; }
+.member-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.member img,.member .initials,.mention-suggestions img,.mention-suggestions .initials { width:30px; height:30px; border-radius:50%; object-fit:cover; flex:none; }
+.dot { width:8px; height:8px; border-radius:50%; background:var(--green); margin-left:auto; flex:none; }
+.dot.off { background:var(--muted); opacity:.5; }
+.backdrop { display:none; position:fixed; inset:0; z-index:55; background:#0009; border:0; padding:0; }
+.backdrop.show { display:block; }
+@media (max-width:1023px) {
+  .members-panel { position:fixed; inset:0 0 0 auto; z-index:56; width:min(320px,86vw); padding-top:max(1rem,env(safe-area-inset-top)); transform:translateX(105%); visibility:hidden; transition:transform .2s ease-out,visibility .2s; box-shadow:-8px 0 24px #0008; }
+  .members-panel.open { visibility:visible; transform:none; }
 }
-
-/* --- Layout de base (mobile) ---
-   La salle prend toute la hauteur de <main> (100dvh via App) :
-   seule la liste des messages défile, le compositeur reste fixé en bas. */
-/* Le chat prend toute la largeur de l'écran, quel que soit l'appareil :
-   plus de colonne centrée à 1280px avec des marges sur desktop.
-   flex: 1 (et non height: 100%) : dans une colonne flex, une hauteur en
-   pourcentage est fragile — si elle n'est pas résolue, la salle grandit
-   avec les messages, la liste ne défile plus et les nouveaux messages
-   sortent de la fenêtre sans qu'on puisse les atteindre. */
-.chat-layout {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
+.messages { position:relative; flex:1; min-height:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; overflow-anchor:none; padding:clamp(.8rem,2.4vw,2rem); background:radial-gradient(ellipse at top,color-mix(in srgb,var(--red) 5%,transparent),transparent 56%),var(--bg); }
+.messages,.members-panel { scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+.messages-inner { display:flex; flex-direction:column; gap:.82rem; min-height:100%; width:100%; }
+.empty { display:grid; justify-items:center; gap:.55rem; width:min(100%,28rem); margin:auto; padding:1.5rem .85rem; text-align:center; color:var(--muted); }
+.empty strong { color:var(--text); font-size:1.05rem; }
+.empty-icon { width:3rem; height:3rem; margin-bottom:.2rem; }
+.message { display:flex; align-items:flex-start; gap:.53rem; min-width:0; }
+.message.pending { opacity:.65; }
+.message img.avatar,.message .initials { width:36px; height:36px; border-radius:50%; object-fit:cover; }
+.initials { display:inline-flex; align-items:center; justify-content:center; background:var(--red); color:var(--text); font-weight:750; font-size:.78rem; }
+.author-btn,.author-name { border:0; padding:0; min-height:0; background:transparent; }
+.author-btn { flex:none; line-height:0; border-radius:50%; }
+.author-name { font-weight:750; font-size:inherit; overflow-wrap:anywhere; text-align:left; }
+.author-name:not(:disabled):hover { text-decoration:underline; }
+.author-name:disabled,.author-btn:disabled { cursor:default; }
+.message .body { min-width:0; max-width:min(100%,43rem); padding:.58rem .8rem; border:1px solid var(--border); border-radius:.26rem .94rem .94rem .94rem; background:var(--surface); }
+.message .meta { display:flex; align-items:baseline; flex-wrap:wrap; gap:.1rem .7rem; margin-bottom:.2rem; font-size:.78rem; }
+.message p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.message .time { margin-left:auto; color:var(--muted); font-size:.69rem; white-space:nowrap; }
+.day-separator { display:flex; align-items:center; gap:.65rem; color:var(--muted); font-size:.72rem; width:min(100%,58rem); margin:.2rem auto; }
+.day-separator::before,.day-separator::after { content:''; flex:1; height:1px; background:var(--border); }
+.day-separator span { white-space:nowrap; }
+.composer-wrap { position:relative; flex:none; padding:0 clamp(.55rem,2.4vw,2rem) max(.52rem,env(safe-area-inset-bottom)); border-top:1px solid var(--border); background:var(--surface); }
+.composer { display:flex; gap:.4rem; align-items:center; width:min(100%,58rem); margin:.5rem auto 0; }
+.composer input { flex:1; min-width:0; min-height:44px; padding:.55rem .65rem; border:1px solid var(--border); border-radius:.65rem; background:var(--bg); }
+.composer input::placeholder { color:var(--muted); }
+.composer button { display:flex; align-items:center; justify-content:center; gap:.4rem; min-height:44px; padding:.52rem .7rem; border:1px solid transparent; border-radius:.65rem; background:color-mix(in srgb,var(--red) 88%,#000); color:var(--text); font-weight:750; flex:none; }
+.composer .gif-btn { min-width:44px; border-color:var(--border); background:var(--bg); font-size:.7rem; letter-spacing:.06em; }
+.composer .gif-btn[aria-expanded='true'],.composer .gif-btn:hover { border-color:var(--gold); color:var(--gold); }
+.composer .send-btn:hover { background:color-mix(in srgb,var(--red) 94%,#000); }
+.composer-hint { display:none; width:min(100%,58rem); margin:.3rem auto 0; font-size:.7rem; color:var(--muted); }
+.composer-hint span { color:var(--gold); }
+.error { margin:.45rem auto 0; width:min(100%,58rem); color:#fca5a5; font-size:.84rem; overflow-wrap:anywhere; }
+@media (max-width:420px) {
+  .send-btn { min-width:44px; }
+  .send-label { display:none; }
+  .room-header p { display:none; }
 }
-
-/* Panneau membres : tiroir coulissant sur mobile/tablette, colonne à droite sur desktop. */
-.members-panel {
-  background: #17171f;
-  border-left: 1px solid #2a2a35;
-  padding: 1rem;
-  overflow: auto;
+@media (min-width:640px) {
+  .message { gap:.7rem; }
+  .message img.avatar,.message .initials { width:40px; height:40px; }
+  .composer button { padding-inline:.9rem; }
+  .composer-hint { display:block; }
 }
-.members-panel h3 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; margin: 0 0 0.75rem; }
-.members-panel .close-drawer {
-  display: none;
-  margin-left: auto;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #26262f;
-  color: #fff;
+@media (min-width:1024px) {
+  .chat-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(220px,22vw,288px); }
+  .members-btn,.close-drawer,.backdrop,.backdrop.show { display:none; }
 }
-.members-panel .drawer-head { display: flex; align-items: center; }
-.members { list-style: none; padding: 0; margin: 0; }
-.member { font-size: 0.9rem; min-width: 0; }
-/* Tout membre est cliquable, connecté ou déconnecté : son profil
-   s'ouvre (âge, favoris). Un membre hors ligne est juste estompé. */
-.member-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.35rem 0.25rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-}
-.member-btn { cursor: pointer; }
-.member-btn:hover { background: #26262f; }
-.member-btn.offline { opacity: 0.75; }
-.member .member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.member img, .member .initials { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-left: auto; flex: none; }
-.dot.off { background: #52525b; }
-/* (Le changement d'avatar se fait désormais dans le menu profil de l'en-tête.) */
-
-/* Tiroir membres : fermé par défaut sous 1024px. */
-@media (max-width: 1023px) {
-  .members-panel {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 40;
-    width: min(300px, 85vw);
-    padding-top: max(1rem, env(safe-area-inset-top));
-    transform: translateX(105%);
-    transition: transform 0.2s ease-out;
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
-  }
-  .members-panel.open { transform: translateX(0); }
-  .members-panel .close-drawer { display: inline-block; }
-}
-.backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  background: rgba(0, 0, 0, 0.55);
-  border: 0;
-  padding: 0;
-}
-.backdrop.show { display: block; }
-
-/* --- Salle --- */
-.room { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
-.room-header {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: #17171f;
-  border-bottom: 1px solid #2a2a35;
-}
-/* « Connectés (N) », à droite de la page, en un peu plus petit. */
-.members-btn {
-  margin-left: auto;
-  min-height: 36px;
-  padding: 0.4rem 0.6rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #26262f;
-  color: #fff;
-  font-size: 0.8rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-/* Seule cette zone défile : le compositeur reste toujours visible en bas.
-   overflow-anchor: none — sans ça, le navigateur « ancre » le défilement
-   sur un message visible quand les images finissent de charger, ce qui
-   nous laissait au milieu du tchat à la connexion au lieu du bas. */
-.messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; overflow-anchor: none; padding: 0.75rem; }
-/* Contenu du fil : sa hauteur est observée (ResizeObserver) pour
-   recoller en bas dès qu'elle grandit pendant le chargement. */
-.messages-inner { display: flex; flex-direction: column; gap: 0.9rem; min-height: 100%; }
-/* Barre de défilement assortie au thème sombre de l'app : fine, noire,
-   sans la barre claire par défaut du navigateur. */
-.messages, .members-panel {
-  scrollbar-width: thin;
-  scrollbar-color: #2a2a35 transparent;
-}
-.messages::-webkit-scrollbar, .members-panel::-webkit-scrollbar { width: 8px; }
-.messages::-webkit-scrollbar-track, .members-panel::-webkit-scrollbar-track { background: transparent; }
-.messages::-webkit-scrollbar-thumb, .members-panel::-webkit-scrollbar-thumb {
-  background: #2a2a35;
-  border-radius: 4px;
-}
-.messages::-webkit-scrollbar-thumb:hover, .members-panel::-webkit-scrollbar-thumb:hover { background: #3f3f4d; }
-.empty { color: #a1a1aa; }
-.message { display: flex; gap: 0.5rem; }
-/* Message optimiste, en attente de confirmation serveur : légèrement estompé. */
-.message.pending { opacity: 0.65; }
-/* Avatar de l'auteur du message. Le sélecteur est volontairement
-   restreint à l'avatar : un « .message img » générique s'appliquait
-   aussi aux GIF et les affichait en vignette ronde de 32 px. */
-.message img.avatar, .message .initials { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
-/* Avatar et pseudo de l'auteur : cliquables quand il est connecté,
-   pour ouvrir son profil public. Boutons sans apparence de bouton. */
-.author-btn {
-  border: 0;
-  padding: 0;
-  min-height: 0;
-  background: transparent;
-  flex: none;
-  border-radius: 50%;
-}
-.author-btn:not(:disabled) { cursor: pointer; }
-.author-btn:disabled { cursor: default; }
-.author-name {
-  border: 0;
-  padding: 0;
-  min-height: 0;
-  background: transparent;
-  font-weight: 700;
-  font-size: inherit;
-}
-.author-name:not(:disabled) { cursor: pointer; }
-.author-name:not(:disabled):hover { text-decoration: underline; }
-.author-name:disabled { cursor: default; }
-.message .body { background: #17171f; border: 1px solid #2a2a35; border-radius: 0.75rem; padding: 0.6rem 0.8rem; min-width: 0; max-width: 100%; }
-.message .meta { font-size: 0.75rem; color: #a1a1aa; margin-bottom: 0.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.message p { margin: 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
-/* Heure d'envoi, en bas à droite de chaque message : l'heure suffit,
-   la date est portée par le séparateur de jour. */
-.message .time {
-  display: block;
-  text-align: right;
-  font-size: 0.75rem;
-  color: #8a8a99;
-  margin-top: 0.25rem;
-}
-/* Séparateur de jour : un trait avec le jour au centre. */
-.day-separator {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: #9a9aad;
-  font-size: 0.8rem;
-  margin: 0.25rem 0;
-}
-.day-separator::before,
-.day-separator::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #2a2a35;
-}
-.day-separator span {
-  background: #17171f;
-  border: 1px solid #2a2a35;
-  border-radius: 999px;
-  padding: 0.2rem 0.75rem;
-  white-space: nowrap;
-}
-
-.initials {
-  background: #e50914; color: #fff; display: inline-flex; align-items: center;
-  justify-content: center; font-weight: 700; font-size: 0.8rem;
-}
-
-/* Compositeur collé en bas de la page : il ne défile jamais avec les
-   messages, il reste ancré en bas grâce au layout flex 100dvh, et en
-   position sticky il suit aussi le défilement de la page. */
-.composer {
-  flex: none;
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  background: #17171f;
-  border-top: 1px solid #2a2a35;
-}
-.composer input {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0.75rem;
-  border-radius: 0.6rem;
-  border: 1px solid #2a2a35;
-  background: #0b0b10;
-  color: #fff;
-}
-.composer button {
-  min-height: 48px;
-  padding: 0.75rem 1rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: #e50914;
-  color: #fff;
-  font-weight: 700;
-  cursor: pointer;
-  flex: none;
-}
-/* Petit carré « GIF » dans le compositeur : ouvre le sélecteur Giphy. */
-.composer .gif-btn {
-  min-width: 48px;
-  padding: 0.75rem 0.6rem;
-  border: 1px solid #2a2a35;
-  background: #26262f;
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-.composer .gif-btn[aria-expanded="true"] {
-  border-color: #e50914;
-  color: #e50914;
-}
-.error { flex: none; color: #fca5a5; font-size: 0.9rem; padding: 0 1rem 0.5rem; overflow-wrap: anywhere; }
-
-/* @Mention d'un utilisateur connu : en rouge, en gras. */
-.mention { color: #e50914; font-weight: 700; }
-/* #Tag avec une jaquette TMDB : en doré, cliquable vers la page TMDB. */
-.hashtag { color: #f5c518; font-weight: 700; text-decoration: none; }
-.hashtag:hover { text-decoration: underline; }
-
-/* GIF Giphy joint à un message : affiché en grand format, dans la
-   colonne du message (aligné avec le texte), à pleine largeur —
-   640 px max sur grand écran. */
-.message-gif {
-  display: block;
-  width: 100%;
-  max-width: 640px;
-  height: auto;
-  border-radius: 0.5rem;
-  border: 1px solid #2a2a35;
-  margin-top: 0.5rem;
-}
-
-/* Jaquettes TMDB jointes à un message : cliquables vers la page du film / de la série. */
-.tmdb-cards { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
-.tmdb-card { display: block; width: 92px; text-decoration: none; color: #fff; }
-.tmdb-card img {
-  width: 92px;
-  height: 138px;
-  object-fit: cover;
-  display: block;
-  border-radius: 0.5rem;
-  border: 1px solid #2a2a35;
-  background: #0b0b10;
-}
-.tmdb-card span {
-  display: block;
-  font-size: 0.75rem;
-  margin-top: 0.25rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Suggestions de @mentions au-dessus du compositeur. */
-.composer-wrap { position: relative; flex: none; }
-.mention-suggestions,
-.hashtag-suggestions {
-  position: absolute;
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: 100%;
-  z-index: 20;
-  margin-bottom: 0.5rem;
-  background: #17171f;
-  border: 1px solid #2a2a35;
-  border-radius: 0.75rem;
-  max-height: 19rem;
-  overflow-y: auto;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
-}
-.mention-suggestions button,
-.hashtag-suggestions button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.6rem 0.75rem;
-  background: transparent;
-  border: 0;
-  color: #fff;
-  cursor: pointer;
-  text-align: left;
-}
-.mention-suggestions button.active,
-.hashtag-suggestions button.active { background: #26262f; }
-.mention-suggestions img, .mention-suggestions .initials {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
-}
-/* Suggestions # : mini-jaquette rectangulaire, titre, année, Film / Série. */
-.hashtag-suggestions img.poster {
-  width: 28px;
-  height: 40px;
-  border-radius: 4px;
-  object-fit: cover;
-  flex: none;
-}
-.hashtag-suggestions .suggestion-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hashtag-suggestions .suggestion-year { color: #9a9aad; font-size: 0.8rem; flex: none; }
-.hashtag-suggestions .suggestion-kind {
-  color: #e8b64c;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  flex: none;
-}
-
-/* --- Tablette : 640–1024px --- */
-@media (min-width: 640px) {
-  .room-header { padding: 0.5rem 1rem; }
-  .messages { padding: 1rem; }
-  .message { gap: 0.6rem; }
-  .message img.avatar, .message .initials { width: 40px; height: 40px; }
-  .composer button { padding: 0.75rem 1.25rem; }
-}
-
-/* --- Desktop : > 1024px --- */
-@media (min-width: 1024px) {
-  .chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
-  .members-panel { display: block; position: static; transform: none; box-shadow: none; width: auto; }
-  .members-panel .close-drawer, .members-btn, .backdrop, .backdrop.show { display: none; }
-}
+@media (prefers-reduced-motion:reduce) { .members-panel { transition:none; } }

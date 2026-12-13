@@ -1,67 +1,40 @@
-/* Auth — mobile-first : carte pleine largeur, cibles tactiles >= 44px. */
-/* L'hôte prend la hauteur de <main> et défile si le formulaire dépasse
-   (la règle « main app-auth » dans app.scss ne s'appliquait jamais,
-   même cause que pour le chat, voir app.scss). */
 :host {
-  flex: 1;
-  min-height: 0;
-  display: block;
-  overflow-y: auto;
+  display:block; flex:1; min-height:0; overflow-y:auto;
+  background:radial-gradient(ellipse at 18% 0%, color-mix(in srgb,var(--red) 12%,transparent),transparent 58%), var(--bg);
 }
-
-.auth-card {
-  max-width: 430px;
-  margin: 1rem auto;
-  background: #17171f;
-  border: 1px solid #2a2a35;
-  padding: 1.25rem;
-  border-radius: 1rem;
-  width: calc(100% - 2rem);
+.auth-shell { width:min(100%,72rem); margin-inline:auto; display:grid; gap:1.75rem; align-items:center; padding:clamp(1.25rem,5vw,4rem); min-height:100%; }
+.auth-intro { min-width:0; padding-block:0.25rem; }
+.eyebrow { display:inline-flex; gap:.625rem; align-items:center; color:var(--gold); font-size:.72rem; font-weight:750; letter-spacing:.16em; text-transform:uppercase; }
+.eyebrow span { width:1.6rem; height:1px; background:currentColor; }
+h1 { margin:.75rem 0; font-size:clamp(2.6rem,6.6vw,5.25rem); line-height:.97; letter-spacing:-.055em; text-wrap:balance; }
+h1 em { font-style:normal; color:var(--gold); }
+.auth-intro p { margin:1rem 0 0; font-size:clamp(.94rem,1.6vw,1.1rem); color:var(--muted); line-height:1.65; max-width:32ch; }
+.film-strip { display:none; }
+.auth-card { min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:1.35rem; padding:clamp(1.15rem,4vw,2rem); box-shadow:0 20px 52px #0006; }
+h2 { margin:0; font-size:clamp(1.35rem,3vw,1.65rem); line-height:1.2; letter-spacing:-.025em; }
+.form-intro { margin:.5rem 0 1.15rem; color:var(--muted); font-size:.9rem; }
+.tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.25rem; margin-bottom:1.15rem; padding:.25rem; border:1px solid var(--border); border-radius:.8rem; background:var(--bg); }
+.tabs button { border:1px solid transparent; border-radius:.6rem; color:var(--muted); background:transparent; padding:.4rem .3rem; font-size:.88rem; font-weight:650; }
+.tabs button.active { background:var(--surface); border-color:var(--border); color:var(--gold); }
+.tabs button:hover { color:var(--text); }
+form { display:grid; gap:.9rem; }
+label { display:grid; gap:.32rem; font-size:.88rem; font-weight:600; }
+small { color:var(--muted); font-size:.75rem; font-weight:400; }
+input { width:100%; min-height:48px; padding:.64rem .8rem; border:1px solid var(--border); border-radius:.65rem; background:var(--bg); }
+input::placeholder { color:var(--muted); }
+input:focus-visible { outline-offset:0; }
+.primary { display:flex; align-items:center; justify-content:center; gap:.6rem; min-height:50px; margin-top:.3rem; padding:.7rem; border:1px solid transparent; border-radius:.65rem; background:color-mix(in srgb,var(--red) 88%,#000); color:var(--text); font-weight:750; }
+.primary:hover:not(:disabled) { background:color-mix(in srgb,var(--red) 94%,#000); }
+.primary:disabled { opacity:.58; cursor:wait; }
+.error { margin:1rem 0 0; color:#fca5a5; font-size:.87rem; padding:.65rem .8rem; border:1px solid color-mix(in srgb,var(--red) 32%,var(--border)); border-radius:.65rem; overflow-wrap:anywhere; }
+@media (min-width:800px) {
+  .auth-shell { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(2rem,6vw,5.5rem); }
+  .film-strip { display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:.4rem; width:min(100%,19rem); margin-top:1.9rem; padding:.68rem .45rem; border-block:1px dashed color-mix(in srgb,var(--red) 55%,var(--border)); }
+  .film-strip > span { display:grid; place-items:center; aspect-ratio:1.7; border:1px solid var(--border); border-radius:.36rem; background:color-mix(in srgb,var(--red) 7%,var(--surface)); }
+  .film-strip .film-play { color:var(--gold); }
+  .film-play svg { width:1.35rem; height:1.35rem; }
 }
-
-h2 { margin: 0 0 0.5rem; font-size: 1.35rem; line-height: 1.25; }
-
-.tabs { display: flex; gap: 0.5rem; margin: 1rem 0; }
-.tabs button {
-  flex: 1;
-  min-height: 48px;
-  padding: 0.65rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: #26262f;
-  color: #fff;
-  cursor: pointer;
-}
-.tabs button.active { background: #e50914; }
-
-label { display: block; font-size: 0.9rem; color: #a1a1aa; margin: 0.8rem 0 0.25rem; }
-input[type='text'], input[type='email'], input[type='password'] {
-  width: 100%;
-  min-height: 48px;
-  padding: 0.75rem;
-  border-radius: 0.6rem;
-  border: 1px solid #2a2a35;
-  background: #0b0b10;
-  color: #fff;
-}
-button.primary {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 1.25rem;
-  padding: 0.8rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: #e50914;
-  color: #fff;
-  font-weight: 700;
-  cursor: pointer;
-}
-button.primary:disabled { opacity: 0.5; cursor: wait; }
-
-.error { color: #fca5a5; font-size: 0.9rem; min-height: 1.2rem; overflow-wrap: anywhere; }
-
-/* Tablette et desktop : la carte retrouve son aération d'origine. */
-@media (min-width: 640px) {
-  .auth-card { margin: 3rem auto; padding: 1.75rem; width: auto; }
-  h2 { font-size: 1.4rem; }
+@media (max-width:799px) {
+  .auth-shell { max-width:33rem; }
+  h1 br { display:none; }
 }

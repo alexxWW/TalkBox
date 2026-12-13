@@ -1,7 +1,15 @@
 <div class="chat-layout">
-  <section class="room">
+  <section class="room" aria-labelledby="room-title">
     <header class="room-header">
-      <button type="button" class="members-btn" (click)="toggleMembers()" [attr.aria-expanded]="membersOpen">
+      <div class="room-ident">
+        <span class="room-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/></svg></span>
+        <div>
+          <h1 id="room-title">Salon cinéma</h1>
+          <p>Films, séries et recommandations</p>
+        </div>
+      </div>
+      <button type="button" class="members-btn" (click)="toggleMembers()" [attr.aria-expanded]="membersOpen" aria-controls="chat-members">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-14a3 3 0 0 1 0 6m5 8v-2a4 4 0 0 0-3-4"/></svg>
         Connectés ({{ onlineCount }})
       </button>
     </header>
@@ -15,9 +23,11 @@
       (pointerdown)="onUserScrollGesture()"
     >
       <div class="messages-inner" #messagesInner>
-      <p class="empty" *ngIf="messages().length === 0">
-        Aucun message pour l'instant. Sois le premier à écrire !
-      </p>
+      <div class="empty" *ngIf="messages().length === 0">
+        <span class="empty-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/></svg></span>
+        <strong>Le salon est encore calme.</strong>
+        <span>Lance la discussion avec ton dernier coup de cœur cinéma.</span>
+      </div>
       <ng-container *ngFor="let group of messageGroups()">
         <div class="day-separator"><span>{{ group.label }}</span></div>
         <article class="message" *ngFor="let message of group.messages" [class.pending]="message.pending">
@@ -49,6 +59,7 @@
               [style.color]="messageColor(message)"
               [title]="'Voir le profil de ' + message.authorPseudo"
             >{{ message.authorPseudo }}</button>
+            <span class="time">{{ formatTime(message) }}</span>
           </div>
           <p *ngIf="message.text" [innerHTML]="renderMessage(message)"></p>
           <img
@@ -74,7 +85,6 @@
               <span>{{ item.title }}</span>
             </a>
           </div>
-          <span class="time">{{ formatTime(message) }}</span>
         </div>
         </article>
       </ng-container>
@@ -136,19 +146,27 @@
           [(ngModel)]="newMessage"
           name="newMessage"
           placeholder="Écris ton message"
+          aria-label="Ton message"
           maxlength="1000"
           autocomplete="off"
           (input)="onComposerInput()"
           (keydown)="onComposerKeydown($event)"
         />
-        <button type="submit">Envoyer</button>
+        <button type="submit" class="send-btn" aria-label="Envoyer le message">
+          <span class="send-label">Envoyer</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>
+        </button>
       </form>
+      <p class="composer-hint"><span>@</span> une personne · <span>#</span> un film ou une série</p>
     </div>
   </section>
 
-  <aside class="members-panel" [class.open]="membersOpen" aria-label="Utilisateurs connectés">
+  <aside id="chat-members" class="members-panel" [class.open]="membersOpen" aria-label="Membres du salon" (keydown.escape)="closeMembers()">
     <div class="drawer-head">
-      <h3>Connectés ({{ onlineCount }})</h3>
+      <div>
+        <h2>Membres</h2>
+        <p>{{ onlineCount }} en ligne</p>
+      </div>
       <button type="button" class="close-drawer" (click)="closeMembers()" aria-label="Fermer le panneau des membres">
         ✕
       </button>
@@ -173,7 +191,7 @@
             >
           </ng-template>
           <span class="member-name" [style.color]="memberColor(member)">{{ member.pseudo }}</span>
-          <span class="dot" [class.off]="!isOnline(member)"></span>
+          <span class="dot" [class.off]="!isOnline(member)" [attr.title]="isOnline(member) ? 'En ligne' : 'Hors ligne'"></span>
         </button>
       </li>
     </ul>
