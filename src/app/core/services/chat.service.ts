@@ -7,7 +7,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  limit,
+  limitToLast,
   onSnapshot,
   orderBy,
   query,
@@ -102,10 +102,14 @@ export class ChatService {
     if (!this.isBrowser || !this.authService.currentUser) return;
     this.messagesUnsubscribe?.();
     const channelId = this.channelSubject.value;
+    // limitToLast (et non limit) : avec un tri ascendant, limit(200)
+    // renverrait les 200 plus anciens messages et les nouveaux
+    // deviendraient invisibles dès le 201e. Ici on garde les 200
+    // plus récents, toujours affichés du plus ancien au plus récent.
     const q = query(
       collection(getFirebaseDb(), 'messages'),
       orderBy('createdAt', 'asc'),
-      limit(200),
+      limitToLast(200),
     );
     this.messagesUnsubscribe = onSnapshot(
       q,
