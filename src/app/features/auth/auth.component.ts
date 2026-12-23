@@ -17,7 +17,7 @@ export class AuthComponent {
   private readonly seoService = inject(SeoService);
   private readonly router = inject(Router);
 
-  mode: 'signup' | 'login' = 'signup';
+  mode: 'signup' | 'login' | 'reset' = 'signup';
   pseudo = '';
   email = '';
   password = '';
@@ -25,6 +25,8 @@ export class AuthComponent {
   // des promesses asynchrones (Firebase Auth) ; avec un champ classique,
   // ils ne s'affichaient qu'au prochain clic, avec un long délai apparent.
   error = signal('');
+  /** Message de confirmation (lien de réinitialisation envoyé). */
+  success = signal('');
   loading = signal(false);
 
   constructor() {
@@ -35,13 +37,19 @@ export class AuthComponent {
     });
   }
 
-  setMode(mode: 'signup' | 'login'): void {
+  setMode(mode: 'signup' | 'login' | 'reset'): void {
     this.mode = mode;
     this.error.set('');
+    this.success.set('');
   }
 
   async submit(): Promise<void> {
     this.error.set('');
+    this.success.set('');
+    if (this.mode === 'reset') {
+      await this.submitReset();
+      return;
+    }
     if (!this.email.trim() || this.password.length < 6) {
       this.error.set('Renseigne ton e-mail et un mot de passe de 6 caractères minimum.');
       return;
@@ -73,6 +81,46 @@ export class AuthComponent {
               ? 'Mot de passe trop faible (6 caractères minimum).'
               : 'Impossible de te connecter. Vérifie tes informations et réessaie.',
       );
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * Envoi du lien de réinitialisation. Message volontairement neutre :
+   * que l'adresse corresponde ou non à un compte, on confirme l'envoi
+   * de la même façon (on ne révèle pas quelles adresses ont un compte).
+   * Seules les erreurs de forme (e-mail invalide) ou d'abus (trop de
+   * demandes) sont affichées.
+   */
+  private async submitReset(): Promise<void> {
+    const email = this.email.trim();
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.error.set('Renseigne une adresse e-mail valide.');
+      return;
+    }
+    this.loading.set(true);
+    try {
+      await this.authService.sendPasswordReset(email);
+      this.success.set(
+        'Si un compte existe pour cet e-mail, un lien de réinitialisation vient de partir. ' +
+          'Clique dessus pour choisir un nouveau mot de passe. ' +
+          'Pense à vérifier tes courriers indésirables si tu ne le vois pas d’ici quelques minutes.',
+      );
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? '';
+      if (code === 'auth/user-not-found') {
+        // Même message neutre que pour un compte existant.
+        this.success.set(
+          'Si un compte existe pour cet e-mail, un lien de réinitialisation vient de partir. ' +
+            'Clique dessus pour choisir un nouveau mot de passe. ' +
+            'Pense à vérifier tes courriers indésirables si tu ne le vois pas d’ici quelques minutes.',
+        );
+      } else if (code === 'auth/too-many-requests') {
+        this.error.set('Trop de demandes pour le moment. Réessaie dans quelques minutes.');
+      } else {
+        this.error.set('Impossible d’envoyer le lien pour le moment. Réessaie.');
+      }
     } finally {
       this.loading.set(false);
     }

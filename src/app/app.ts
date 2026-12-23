@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, PLATFORM_ID, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
 import { SeoService } from './core/services/seo.service';
 import { HeaderComponent } from './features/header/header.component';
@@ -33,13 +34,45 @@ export class App implements OnInit {
     });
     if (!this.isBrowser) return; // SSR : l'auth et les redirections démarrent dans le navigateur.
     this.authService.init();
-    this.authService.currentUser$.subscribe((user) => {
-      const url = this.router.url;
-      if (user && (url === '/auth' || url === '/')) {
+    // La redirection se décide sur l'état de connexion ET sur la route
+    // réellement atteinte : elle est donc réévaluée à chaque changement
+    // d'utilisateur et à la fin de chaque navigation. Au premier
+    // chargement, l'état de connexion peut arriver avant la fin de la
+    // navigation initiale, quand router.url vaut encore « / » — juger
+    // à ce moment-là envoyait à tort vers /auth les liens profonds,
+    // notamment /reset-password (le lien de l'e-mail de mot de passe
+    // oublié, ouvert déconnecté).
+    let latestUser: import('firebase/auth').User | null = null;
+    let userKnown = false;
+    // Aucune décision avant la fin de la première navigation : avant
+    // elle, router.url vaut encore « / » et on redirigerait à tort
+    // vers /auth un lien profond public (/reset-password) en cours
+    // d'ouverture.
+    let firstNavigationDone = false;
+    const evaluate = () => {
+      if (!userKnown || !firstNavigationDone) return;
+      const path = this.router.url.split('?')[0];
+      // Pages publiques : connexion / inscription, et la page de
+      // nouveau mot de passe — par définition, on y arrive déconnecté
+      // depuis le lien reçu par e-mail, elle ne doit surtout pas
+      // rediriger vers /auth.
+      const publicPath = path === '/auth' || path === '/reset-password';
+      if (latestUser && (path === '/auth' || path === '/')) {
         void this.router.navigate(['/chat']);
-      } else if (!user && url !== '/auth') {
+      } else if (!latestUser && !publicPath) {
         void this.router.navigate(['/auth']);
       }
+    };
+    this.authService.currentUser$.subscribe((user) => {
+      latestUser = user;
+      userKnown = true;
+      evaluate();
     });
+    this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => {
+        firstNavigationDone = true;
+        evaluate();
+      });
   }
 }

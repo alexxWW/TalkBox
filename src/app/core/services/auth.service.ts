@@ -3,10 +3,13 @@ import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
   User,
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  verifyPasswordResetCode,
 } from 'firebase/auth';
 import { getFirebaseAuth } from '../firebase';
 import { UserService } from './user.service';
@@ -77,5 +80,40 @@ export class AuthService {
   async signOut(): Promise<void> {
     await signOut(getFirebaseAuth());
     this.currentUserSubject.next(null);
+  }
+
+  /**
+   * Mot de passe oublié : envoie l'e-mail de réinitialisation Firebase.
+   *
+   * - `languageCode = 'fr'` : l'e-mail part en français (modèle
+   *   personnalisé TalkBox côté Firebase : expéditeur « TalkBox »,
+   *   objet et texte en français — un e-mail cohérent et identifiable
+   *   passe bien mieux les filtres anti-spam que le modèle anglais
+   *   par défaut ; l'envoi depuis le domaine Firebase de Google
+   *   bénéficie en plus de SPF/DKIM alignés).
+   * - Le lien de l'e-mail ramène sur NOTRE page `/reset-password`
+   *   (`handleCodeInApp`), pas sur la page générique Firebase : même
+   *   domaine que le site, plus rassurant pour l'utilisateur comme
+   *   pour les filtres.
+   */
+  async sendPasswordReset(email: string): Promise<void> {
+    const auth = getFirebaseAuth();
+    auth.languageCode = 'fr';
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://chat-geant.web.app';
+    await sendPasswordResetEmail(auth, email, {
+      url: `${origin}/reset-password`,
+      handleCodeInApp: true,
+    });
+  }
+
+  /** Vérifie le code du lien de réinitialisation ; renvoie l'e-mail du compte. */
+  async verifyPasswordReset(code: string): Promise<string> {
+    return verifyPasswordResetCode(getFirebaseAuth(), code);
+  }
+
+  /** Pose le nouveau mot de passe à partir du code du lien reçu par e-mail. */
+  async confirmPasswordReset(code: string, newPassword: string): Promise<void> {
+    await confirmPasswordReset(getFirebaseAuth(), code, newPassword);
   }
 }
